@@ -4,3 +4,7 @@ Copyright (c) 2025 by KERIS. All rights reserved.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is available with a FAQ at: https://openfontlicense.org
+
+Cinzel Black (카드 등급 글자만 담음)
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+SIL Open Font License, Version 1.1

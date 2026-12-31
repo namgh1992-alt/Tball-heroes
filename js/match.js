@@ -50,7 +50,7 @@ export class Match{
     this.lines=new THREE.Group();this.g.add(this.lines);this.dust=[];const dg=new THREE.SphereGeometry(.1,8,6);for(let i=0;i<26;i++){const m=new THREE.Mesh(dg,new THREE.MeshStandardMaterial({color:'#dcb489',transparent:true,roughness:1,depthWrite:false}));m.visible=false;this.g.add(m);this.dust.push({m,t:9})}
     this.cam={p:new V3(0,8,16),l:new V3(0,1,-10),f:40,tp:new V3(),tl:new V3(),tf:40,k:3};this.camera.position.copy(this.cam.p);
     this.fx=new FX(this.g,this.low);this.fx.L=this.glow;this.shot=new Shots();this.gT0=0;this.hrT=9;this.trC=null;
-    this.aim={dir:0,h:.25,pow:0,down:false,pt:0};this.cheer=0;this.cheerN=0;this.once={};this.perk=this.perk||{};for(const t of this.team)for(const q of t){q.b0=q.st;q.side=t===this.team[0]?0:1;if(q.p.sk==='만 가지 재주'){const m=q.st.slice();const i=m.indexOf(Math.min(...m));m[i]+=6;q.b0=q.st=m}}
+    this.aim={dir:0,h:.25,pow:0,down:false,pt:0};this.cheer=0;this.cheerN=0;this.defN=0;this.once={};this.perk=this.perk||{};for(const t of this.team)for(const q of t){q.b0=q.st;q.side=t===this.team[0]?0:1;if(q.p.sk==='만 가지 재주'){const m=q.st.slice();const i=m.indexOf(Math.min(...m));m[i]+=6;q.b0=q.st=m}}
   }
   // ---------- 기술과 응원
   has(q,n){return q&&q.p&&q.p.sk===n}
@@ -58,22 +58,25 @@ export class Match{
   skill(q,n){if(q.side===0)this.ui.skill&&this.ui.skill(n,q.p.n)}
   addCheer(v,q){if(this.over)return;const t=(q||this.team[0][0]);this.cheer=clamp(this.cheer+v*(.7+this.avgTem()/160),0,100);this.ui.cheer&&this.ui.cheer(this)}
   avgTem(){return this.team[0].reduce((a,q)=>a+q.b0[ST.tem],0)/this.team[0].length+(this.teamHas(0,'따뜻한 한 끼')?4:0)}
-  useCheer(){if(this.cheer<100||this.cheerN>0)return false;if(this.bq&&this.bq.c.g.visible){const p=this.bq.c.g.position;this.fx.cheer(new V3(p.x,.95,p.z),3.4,.95)}this.cheer=0;this.cheerN=3;this.cheerUp=5+(this.teamHas(0,'첫 임금의 부름')?3:0);this.snd.cheer(1);this.stadium.crowd.hype=1;for(const q of this.benchers||[])if(q.side===0)q.c.play('cheer');if(this.phase==='aim')this.bq.st=this.batStats(this.bq);this.ui.cheer&&this.ui.cheer(this);return true}
+  /** 수비 응원: 다음 세 타자 동안 우리 야수의 수비 능력이 오름 */
+  useDefCheer(){if(this.cheer<100||this.defN>0||this.scenario)return false;this.cheer=0;this.defN=3;this.defUp=this.teamHas(0,'첫 임금의 부름')?1.25:1;this.defNow=this.phase==='live'||this.phase==='x';this.snd.cheer(1);if(this.stadium.crowd)this.stadium.crowd.hype=1;
+    this.F.forEach((q,i)=>{this.fx.cheer(new V3(q.x,.95,q.z),2.3,.8+(i%3)*.08);q.c.express('joy',1.4)});for(const q of this.F)q.st=this.fieldStats(q);this.ui.cheer&&this.ui.cheer(this);return true}
+  useCheer(){if(!this.isUs())return this.useDefCheer();if(this.cheer<100||this.cheerN>0)return false;if(this.bq&&this.bq.c.g.visible){const p=this.bq.c.g.position;this.fx.cheer(new V3(p.x,.95,p.z),3.4,.95)}this.cheer=0;this.cheerN=3;this.cheerUp=5+(this.teamHas(0,'첫 임금의 부름')?3:0);this.snd.cheer(1);this.stadium.crowd.hype=1;for(const q of this.benchers||[])if(q.side===0)q.c.play('cheer');if(this.phase==='aim')this.bq.st=this.batStats(this.bq);this.ui.cheer&&this.ui.cheer(this);return true}
   batStats(q){const s=q.b0.slice(),n=q.p.sk,on=this.runners.length;const up=(i,v)=>{s[i]=Math.min(110,s[i]+v);if(this.skT!==this.batter+'/'+this.half+'/'+this.inn+n){this.skT=this.batter+'/'+this.half+'/'+this.inn+n;this.skill(q,n)}};
     if(n==='하늘의 한 방'&&on>=2)up(0,8);if(n==='한 방 준비'&&!this.strikes)up(0,6);if(n==='살아남기'&&this.strikes===2)up(1,8);if(n==='담장 바라보기'&&on)up(0,6);if(n==='콕 찌르기')up(1,8);if(n==='끝까지 달리기'&&this.last)up(3,10);
     if(n==='별똥별 스윙'&&!this.once['s'+q.p.n])up(2,45);
     if(this.beat&&this.beat.side===q.side&&this.beat.q!==q)s[2]+=5;if(this.capt===this.inn&&q.side===0)for(let i=0;i<10;i++)s[i]+=2;
     if(q.side===0&&this.cheerN>0)for(let i=0;i<10;i++)s[i]+=this.cheerUp;return s}
-  fieldStats(q){const s=q.q.b0.slice(),n=q.q.p.sk,d=q.q.side;const fit=q.q.p.fit||1;for(const i of [5,6,7,8])s[i]*=fit;if(n==='긴 팔 송구'&&/익수|견수/.test(q.pos))s[7]+=8;if(n==='뒤로 달리기'&&/익수|견수/.test(q.pos))s[5]+=10;if(n==='재빠른 손')s[5]+=12;if(n==='매의 눈')s[6]+=5;if(this.errUp===d&&this.teamHas(d,'칸텔레의 노래'))for(const i of [2,6,8])s[i]+=6;if(this.capt===this.inn&&d===0)for(let i=0;i<10;i++)s[i]+=2;return s}
+  fieldStats(q){const s=q.q.b0.slice(),n=q.q.p.sk,d=q.q.side;const fit=q.q.p.fit||1;for(const i of [5,6,7,8])s[i]*=fit;if(n==='긴 팔 송구'&&/익수|견수/.test(q.pos))s[7]+=8;if(n==='뒤로 달리기'&&/익수|견수/.test(q.pos))s[5]+=10;if(n==='재빠른 손')s[5]+=12;if(n==='매의 눈')s[6]+=5;if(this.errUp===d&&this.teamHas(d,'칸텔레의 노래'))for(const i of [2,6,8])s[i]+=6;if(this.capt===this.inn&&d===0)for(let i=0;i<10;i++)s[i]+=2;if(d===0&&this.defN>0){const u=this.defUp||1;s[5]+=12*u;s[6]+=12*u;s[7]+=8*u;s[8]+=8*u;s[3]+=6*u;s[2]+=5*u}return s}
   // ---------- 진행
   get bat(){return this.half}  get fld(){return 1-this.half}
   start(){this.scI=0;this.scRes=[];this.box=new Box(this,this.resume&&this.resume.box);if(this.resume)return this.restore(this.resume);this.half=this.startHalf||0;this.beginHalf()}
   /** 이어 하기용 기록. adv=1이면 지금 타자는 끝난 것으로 적음 */
   snapshot(adv=0){const ix=(s,L)=>L.map(r=>[this.team[s].indexOf(r.q),r.b]),o=this.order.slice();if(adv)o[this.bat]=(o[this.bat]+1)%this.n;
     return {inn:this.inn,half:this.half,batter:this.batter+adv,outs:this.outs,runs:this.runs,strikes:adv?0:this.strikes||0,runners:ix(this.bat,this.runners.filter(r=>!r.out&&!r.home&&!r.batter||adv)),carry:[ix(0,this.carry[0]),ix(1,this.carry[1])],order:o,score:this.score.map(a=>a.slice()),
-      log:{...this.log,rec:this.log.rec.slice(),bat:this.log.bat+adv},cheer:this.cheer,cheerN:this.cheerN,cheerUp:this.cheerUp||0,once:{...this.once},capt:this.capt,errUp:this.errUp,lob:this.lob,warnBat:this.warnBat,shift:this.shift,hist:this.hist,box:this.box.pack(),beat:this.beat?[this.beat.side,this.team[this.beat.side].indexOf(this.beat.q)]:null}}
+      log:{...this.log,rec:this.log.rec.slice(),bat:this.log.bat+adv},cheer:this.cheer,cheerN:this.cheerN,defN:this.defN||0,defUp:this.defUp||1,cheerUp:this.cheerUp||0,once:{...this.once},capt:this.capt,errUp:this.errUp,lob:this.lob,warnBat:this.warnBat,shift:this.shift,hist:this.hist,box:this.box.pack(),beat:this.beat?[this.beat.side,this.team[this.beat.side].indexOf(this.beat.q)]:null}}
   keepNow(adv){if(this.scenario||this.practice||this.over||!this.onSave)return;this.onSave(this.snapshot(adv))}
-  restore(s){const un=(d,L)=>L.map(([i,b])=>({q:this.team[d][i],b}));for(const k of ['inn','half','batter','outs','runs','order','score','log','cheer','cheerN','cheerUp','once','capt','errUp','lob','warnBat','shift','hist'])if(s[k]!=null)this[k]=JSON.parse(JSON.stringify(s[k]));
+  restore(s){const un=(d,L)=>L.map(([i,b])=>({q:this.team[d][i],b}));for(const k of ['inn','half','batter','outs','runs','order','score','log','cheer','cheerN','cheerUp','defN','defUp','once','capt','errUp','lob','warnBat','shift','hist'])if(s[k]!=null)this[k]=JSON.parse(JSON.stringify(s[k]));
     this.carry=[un(0,s.carry[0]),un(1,s.carry[1])];this.beat=s.beat?{side:s.beat[0],q:this.team[s.beat[0]][s.beat[1]]}:null;this.keepK=s.strikes;this.resumed=true;this.beginHalf(un(this.half,s.runners));this.ui.cheer&&this.ui.cheer(this)}
   beginHalf(back){
     const B=this.team[this.bat],F=this.team[this.fld];if(!back){this.batter=0;this.outs=0;this.runs=0}
@@ -83,7 +86,7 @@ export class Match{
     // 수비 위치
     if(this.n===6){const want=ks.slice(),pool=F.slice();this.F=want.map(k=>{let i=pool.findIndex(q=>(q.pos||q.p.pos)===k);if(i<0)i=pool.findIndex(q=>k==='본루수'?0:/익수|견수/.test(k)===/익수|견수/.test(q.pos||q.p.pos));if(i<0)i=0;const q=pool.splice(i,1)[0];return this.mkF(q,k,map[k])})}
     else this.F=F.map((q,i)=>this.mkF(q,q.p.slot||ks[i],map[q.p.slot||ks[i]]));
-    this.bench();this.ui.half(this,!!back);if(!back)this.score[this.bat][this.inn]=0;this.hud();
+    this.bench();this.ui.half(this,!!back);this.ui.cheer&&this.ui.cheer(this);if(!back)this.score[this.bat][this.inn]=0;this.hud();
     this.phase='half';this.wait(this.fast?.4:1.6,()=>this.nextBatter());
     this.camTo([0,17,25],[0,0,-13],40,1.6);
   }
@@ -305,7 +308,7 @@ export class Match{
       }
       if(r.over>0)r.over-=dt;
     }
-    for(const r of this.runners){if(r.out)continue;const c=r.q.c;if(r.home)continue;const [x,z]=this.runnerXZ(r);let px=x,pz=z;
+    for(const r of this.runners){if(r.out)continue;const c=r.q.c;if(r.home)continue;const [x,z]=this.runnerXZ(r);let px=x,pz=z;if(r.sx0!==undefined){const u=(this.lt-r.sx0)/.62;if(u>=0&&u<1&&r.b<4&&r.b>0){const a=BASE[r.b],b=BASE[r.b+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),s=Math.sin(u*Math.PI)*.8;let ox=-(b[1]-a[1])/l,oz=(b[0]-a[0])/l;if(ox*-x+oz*(-9.9-z)>0){ox=-ox;oz=-oz}px+=ox*s;pz+=oz*s}else r.sx0=undefined}   // 페인트: 베이스 길에서 0.8m까지만 비켜 감(0.9m를 벗어나면 아웃)
       if(r.over>0){const k=Math.sin((1.6-r.over)/1.6*Math.PI)*2.6;px+=k*Math.SQRT1_2;pz-=k*Math.SQRT1_2}
       if(r.batter&&r.b===0&&r.d<0){const k=clamp((r.d+3)/3,0,1);px=lerp(-.78,px,k);pz=lerp(1.0,pz,k)}
       const dx=px-(r.x??px),dz=pz-(r.z??pz);r.x=px;r.z=pz;c.g.position.x=px;c.g.position.z=pz;const sp=Math.hypot(dx,dz)/Math.max(dt,.001);
@@ -587,7 +590,7 @@ export class Match{
     // 같은 베이스 겹침 방지
     this.runners.sort((a,b)=>b.b-a.b);const seen=new Set();for(const r of this.runners){while(seen.has(r.b)&&r.b>1)r.b--;seen.add(r.b)}
     this.runs+=runs;this.score[this.bat][this.inn]+=runs;
-    if(!this.practice)this.box.play(res0(this,runs,voided));if(this.isUs()){if(!brOut)this.log.hits++;this.addCheer(brOut?6:16);if(this.cheerN>0){this.cheerN--;this.ui.cheer&&this.ui.cheer(this)}}else{this.log.outs+=this.playOuts||0;this.addCheer((this.playOuts||0)*14)}this.beat=this.bq.p.sk==='신나는 박자'?{side:this.bat,q:this.bq}:null;
+    if(!this.practice)this.box.play(res0(this,runs,voided));if(this.isUs()){if(!brOut)this.log.hits++;this.addCheer(brOut?6:16);if(this.cheerN>0){this.cheerN--;this.ui.cheer&&this.ui.cheer(this)}}else{this.log.outs+=this.playOuts||0;this.addCheer((this.playOuts||0)*14);if(this.defNow)this.defNow=false;else if(this.defN>0){this.defN--;if(!this.defN)this.ui.toast('수비 응원 효과가 끝났어요.','info')}this.ui.cheer&&this.ui.cheer(this)}this.beat=this.bq.p.sk==='신나는 박자'?{side:this.bat,q:this.bq}:null;
     const res={runs,outs:this.playOuts||0,brOut,voided,base:this.br.home?4:this.br.b,hr:this.fl.hr};this.result=res;
     if(!this.isUs()&&runs===0&&(this.playOuts||0)>0)this.snd.cheer(.7);
     if(this.isUs()&&runs>0&&!live)this.ui.score(runs);

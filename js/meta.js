@@ -4,7 +4,9 @@ import {SK,skOf} from './skins.js';
 import {KN} from './skins.js';
 import {RF,IX,zero,addTo,simBat,simFld} from './stat.js';
 export {SK,skOf,KN};
-export const KEY='ontu-teeball-v1',GR=['일반','희귀','영웅','레전드'],ODDS=[60,28,10,2],SHARD=[30,40,60,100],EXCH=[150,350,900,2200],LMAX=20;
+export const KEY='ontu-teeball-v1',GR=['일반','희귀','영웅','레전드'],ODDS=[60,28,10,2],SHARD=[30,40,60,100],EXCH=[150,350,900,2200],LVM=[20,20,25,30];
+/** 등급마다 다른 최고 레벨: 일반·희귀 20, 영웅 25, 레전드 30 */
+export const lmax=n=>LVM[grOf(n)]??20;
 export const P=Object.fromEntries(DB.players.map(p=>[p.n,p])),STN=DB.stn;
 export const POS=['본루수','1루수','2루수','3루수','제1유격수','제2유격수','좌익수','제1중견수','제2중견수','우익수'],POS6=['본루수','1루수','제1유격수','3루수','좌익수','우익수'];
 // 실제로 경기에 쓰이는 물건만 상점에 둡니다
@@ -13,11 +15,17 @@ export const ITEMS=[
  {n:'돋보기 렌즈',k:'작전 카드',fx:'타격 때 가장 넓은 빈 곳을 표시',c:60},{n:'바람개비',k:'작전 카드',fx:'타격 때 공이 떨어질 자리를 미리 표시',c:60},{n:'감독님 손짓',k:'작전 카드',fx:'주루 때 더 갈지 멈출지 추천',c:60},{n:'침착 호루라기',k:'작전 카드',fx:'던질 곳을 고르는 시간 2초 추가',c:70}];
 export const DECO=[{n:'반짝이 공 꼬리',fx:'타구가 무지갯빛 길을 남겨요',c:250},{n:'동물 귀 모자',fx:'우리 팀 모두 동물 귀 모자를 써요',c:200},{n:'운동장 꽃길',fx:'담장 앞에 꽃이 피어요',c:300},{n:'응원 깃발',fx:'관중석 위에 깃발이 펄럭여요',c:200}];
 export const COLORS=[['남색·노랑','#20296A','#F2C14E'],['빨강·하양','#C8372D','#FBE9D0'],['초록·크림','#2F7D5B','#E9F2E4'],['하늘·남색','#3C9BD6','#20296A'],['보라·연두','#5B4BB5','#C9E265'],['주황·청록','#E07A2B','#1F6F6C'],['분홍·남색','#E0708F','#20296A']];
-/** 같은 신화 팀 효과: 모든 능력이 고르게 오르고 팀 특성 두 가지만 조금 더 오름. 오르는 값의 합은 어느 팀이든 같음(3명 13, 5명 25). 5명 효과는 3명 효과를 대신함 */
+/** 모이는 단계. 많이 모일수록 큰 효과로 바뀜: 10명 > 7명 > 5명 > 3명. 6인제에서는 여섯 명이 다 모이면 7명 효과 */
+export const STEP=[3,5,7,10],stepsOf=N=>N===6?[3,5,6]:STEP;
+export const stepOf=(n,N=10)=>{let k=0;stepsOf(N).forEach((s,i)=>{if(n>=s)k=i+1});return k};
+/** 같은 신화 팀 효과: 모든 능력이 고르게 오르고 팀 특성 두 가지는 더 오름. 능력 열 가지에 오르는 값의 합은 어느 팀이든 13, 34, 56, 88.
+ *  같은 단계의 같은 등급 보너스(레전드 10, 30, 50, 80)보다 언제나 조금 큼 */
+const TV=[[3,2,1],[6,4,3],[9,7,5],[13,11,8]],
+  OLY=['파워 +2, 정확 +2, 포구 +2, 나머지 능력 +1','파워 +4, 정확 +4, 포구 +4, 팀워크 +4, 나머지 능력 +3','파워 +7, 정확 +7, 포구 +7, 나머지 능력 +5','파워 +10, 정확 +10, 포구 +10, 팀워크 +10, 나머지 능력 +8'];
 const TRAIT={'아사달 루미너스':['팀워크','집중'],'칼레발라 포레스트':['집중','팀워크'],'타라 클로버즈':['정확','파워'],'나일 팔콘스':['포구','스피드'],'다카마 템페스트':['스피드','주루센스'],'치첸 재규어즈':['수비반응','송구속도'],'부얀 블레이즈':['송구속도','송구정확'],'우루크 포트리스':['포구','수비반응'],'발할라 스톰':['파워','스피드'],'곤륜 오라클즈':['주루센스','집중']};
 const fxT=(t,m,s,r)=>TRAIT[t]?`${TRAIT[t][0]} +${m}, ${TRAIT[t][1]} +${s}, 나머지 능력 +${r}`:null;
 const parse=t=>{const o=Array(10).fill(0),L=[...t.matchAll(/(나머지 능력|[가-힣]+) \+(\d+)/g)],r=L.find(m=>m[1]==='나머지 능력');if(r)o.fill(+r[2]);for(const m of L){const i=STN.indexOf(m[1]);if(i>=0)o[i]=+m[2]}return o};
-export const teamFx=DB.teams.map(t=>{const t3=fxT(t.name,3,2,1)||'파워 +2, 정확 +2, 포구 +2, 나머지 능력 +1',t5=fxT(t.name,5,4,2)||'파워 +3, 정확 +3, 포구 +3, 송구정확 +3, 팀워크 +3, 나머지 능력 +2';return {name:t.name,t3,t5,f3:parse(t3),f5:parse(t5)}});
+export const teamFx=DB.teams.map(t=>{const tx=TV.map((v,k)=>fxT(t.name,...v)||OLY[k]);return {name:t.name,tx,fx:tx.map(parse)}});
 /** 시너지 색: 같은 신화 팀끼리 같은 빛 */
 export const AUC=['#FFC93C','#4FDDA0','#A5EA4F','#36D3E6','#FF6E6E','#FF9A3C','#FF66B0','#D9A877','#6DB1FF','#B78BFF','#F4F0FF'];
 export const grp=p=>/익수|견수/.test(p)?'외야':'내야';
@@ -104,16 +112,16 @@ export const size=()=>+S.set.size===6?6:10;
 /** 콜드게임 점수 차(선생님 설정). 0이면 끝까지 */
 export const coldN=()=>+S.set.cold||0;
 export const lineOf=(n=size())=>S.line.filter(l=>n===10||POS6.includes(l.pos));
-export function synergy(line=lineOf()){const c={};line.forEach(l=>{const t=P[l.n].team;c[t]=(c[t]||0)+1});return teamFx.map(t=>({...t,n:c[t.name]||0})).filter(t=>t.n>0).sort((a,b)=>b.n-a.n)}
-/** 같은 등급끼리 모이면 받는 보너스. 3명 동, 5명 은, 전원 금, 전원 레전드는 다이아 */
-export const GB=[[0,1,2],[1,2,4],[2,3,6],[3,5,10]],TN=['','동','은','금','다이아'];
-export function gradeFx(line=lineOf()){const N=line.length,T=[3,5,N],c=[0,0,0,0];line.forEach(l=>c[grOf(l.n)]++);return c.map((n,g)=>{let t=0;T.forEach((k,i)=>{if(n>=k)t=i+1});return {g,n,N,t:t===3&&g===3?4:t,v:t?GB[g][t-1]:0,T}})}
-export const allLegend=(n=size())=>gradeFx(lineOf(n))[3].t===4;
+export function synergy(line=lineOf()){const c={},N=line.length;line.forEach(l=>{const t=P[l.n].team;c[t]=(c[t]||0)+1});return teamFx.map(t=>{const n=c[t.name]||0;return {...t,n,N,k:stepOf(n,N)}}).filter(t=>t.n>0).sort((a,b)=>b.n-a.n)}
+/** 같은 등급끼리 모이면 받는 보너스(3, 5, 7, 10명). 동, 은, 금, 플래티넘, 전원 레전드는 다이아. 같은 팀 효과보다 조금 작음 */
+export const GB=[[1,2,3,4],[1,2,3,5],[1,2,4,6],[1,3,5,8]],TN=['','동','은','금','플래티넘','다이아'];
+export function gradeFx(line=lineOf()){const N=line.length,T=stepsOf(N),c=[0,0,0,0];line.forEach(l=>c[grOf(l.n)]++);return c.map((n,g)=>{const k=stepOf(n,N);return {g,n,N,k,t:n===N&&g===3?5:k,v:k?GB[g][k-1]:0,T}})}
+export const allLegend=(n=size())=>gradeFx(lineOf(n))[3].t===5;
 export const gradeUp=(line=lineOf())=>gradeFx(line).reduce((a,x)=>a+x.v,0);
 /** 시너지로 빛나는 선수의 빛깔 */
-export function auraOf(line=lineOf()){const m={};synergy(line).filter(t=>t.n>=3).forEach(t=>m[t.name]={c:AUC[TIX(t.name)],k:t.n>=5?2:1});return n=>m[P[n].team]||null}
-/** 지금 팀 효과로 오르는 능력 열 가지. 5명 효과는 3명 효과를 대신함 */
-export function teamAd(line=lineOf()){const ad=Array(10).fill(gradeUp(line));synergy(line).forEach(t=>{const f=t.n>=5?t.f5:t.n>=3?t.f3:null;if(f)f.forEach((v,i)=>ad[i]+=v)});return ad}
+export function auraOf(line=lineOf()){const m={};synergy(line).filter(t=>t.k).forEach(t=>m[t.name]={c:AUC[TIX(t.name)],k:t.k>=2?2:1});return n=>m[P[n].team]||null}
+/** 지금 팀 효과로 오르는 능력 열 가지. 많이 모인 단계의 효과가 앞 단계를 대신함 */
+export function teamAd(line=lineOf()){const ad=Array(10).fill(gradeUp(line));synergy(line).forEach(t=>{if(t.k)t.fx[t.k-1].forEach((v,i)=>ad[i]+=v)});return ad}
 /** 능력 +값 묶음을 읽기 쉬운 글로. 모두 같이 오르는 만큼은 한 번에 */
 export const adText=ad=>{const m=Math.min(...ad),L=ad.map((v,i)=>[STN[i],v]).filter(x=>x[1]>m).sort((a,b)=>b[1]-a[1]);return [...L,...(m?[[L.length?'나머지 능력':'모든 능력',m]]:[])].map(x=>`${x[0]} +${x[1]}`)};
 export function ourPlayers(n,use=[]){const ad=teamAd(lineOf(n));
@@ -181,7 +189,7 @@ function archive(){const se=S.season;if(!se||!se.rec||!se.rec.g.length)return;S.
 /** 우리 선수의 모든 시즌 합계 */
 export function career(){const o={};const put=(n,a)=>o[n]=addTo(o[n]||zero(),a);(S.arch||[]).forEach(s=>{if(!S.season||s.no!==S.season.no)for(const n in s.p)put(n,s.p[n])});const P=recs().p;for(const k in P)if(k.startsWith('0|'))put(k.slice(2),P[k]);return o}
 // ---------- 성장과 보상
-export function gainXp(n,v){const o=S.own[n];let up=0;o.xp+=v;while(o.lv<LMAX&&o.xp>=xpNeed(o.lv)){o.xp-=xpNeed(o.lv);o.lv++;up++}if(o.lv>=LMAX)o.xp=0;return up}
+export function gainXp(n,v){const o=S.own[n];let up=0;o.xp+=v;const mx=lmax(n);while(o.lv<mx&&o.xp>=xpNeed(o.lv)){o.xp-=xpNeed(o.lv);o.lv++;up++}if(o.lv>=mx)o.xp=0;return up}
 export function matchReward(win,log,cards){const c=(win===0?120:win===-1?95:70)+log.rec[0]*5+cards[0]*10,t=win===0?1:0;S.coins+=c;S.wins=(S.wins||0)+t;let tk=0;if(t&&S.wins%3===0){S.tickets++;tk=1}const ups=[];for(const l of S.line){const u=gainXp(l.n,130+(win===0?60:0)+log.rec[0]*4);if(u)ups.push([l.n,S.own[l.n].lv])}save();return {c,tk,ups}}
 // ---------- 뽑기 (게임 안에서 모은 코인만)
 let floor=0;
@@ -231,10 +239,15 @@ export function classCode(){const s=S.set,b=v=>v?1:0;return `r${three()?3:1}i${s
 export function applyCode(t){const m=/r([13])i([0-3])g([13])k([01])c([01])d([0-2])a([01])(?:n(6|10))?(?:m(\d{1,2}))?(?:-([a-z0-9]{2,5}))?/i.exec(String(t).trim());if(!m)return false;const old=S.set.rule;Object.assign(S.set,{rule:m[1]==='3'?'three':'all',inn:+m[2],games:+m[3],gacha:m[4]==='1',cards:m[5]==='1',rec:['all','miss','off'][+m[6]],assist:+m[7],size:m[8]?+m[8]:10,cold:m[9]?+m[9]:10});S.lock={pin:m[10]?m[10].toLowerCase():null,by:'code'};if(S.season&&S.season.mode==='reg'&&S.season.g>=S.set.games)S.season.g=S.set.games-1;save();return old!==S.set.rule?'rule':true}
 export function pickCards(k,n,filter){const w=c=>{const r=S.cards[c.id];return (c.stage==='G'+k?6:1)*(r?(r.ng>r.ok?5:.4):2)*(c.lv<=1+k/3?1:.25)};const L=DB.cards.filter(c=>fitCard(c)&&(!filter||filter(c))),out=[];while(out.length<n&&L.length){let t=0;L.forEach(c=>t+=w(c));let r=Math.random()*t,i=0;for(;i<L.length-1;i++){r-=w(L[i]);if(r<=0)break}out.push(L.splice(i,1)[0])}return out}
 export function mark(id,ok){const r=S.cards[id]||(S.cards[id]={ok:0,ng:0});ok?r.ok++:r.ng++;if(S.season){S.season.stat.cards[1]++;if(ok)S.season.stat.cards[0]++}save()}
-export function autoLine(){const N=Object.keys(S.own),C=[null];for(let g=0;g<4;g++)for(const k of [size(),5]){const A=N.filter(n=>grOf(n)===g);if(A.length>=k)C.push([g,k])}
+/** 자리, 능력치, 같은 팀·같은 등급 효과를 모두 견주어 가장 센 배치를 찾음 */
+export function autoLine(){const N=Object.keys(S.own),val=Object.fromEntries(N.map(n=>[n,avg(statOf(n))])),sz=size(),SP=stepsOf(sz),C=[null],by=(L,k)=>L.slice(0,k),srt=L=>L.sort((a,b)=>val[b]-val[a]);
+  const TM=DB.teams.map(t=>srt(N.filter(n=>P[n].team===t.name))).filter(L=>L.length>=3),GD=[0,1,2,3].map(g=>srt(N.filter(n=>grOf(n)===g))).filter(L=>L.length>=3);
+  for(const L of [...TM,...GD])for(const k of SP)if(L.length>=k)C.push(new Set(by(L,k)));
+  const top=TM.slice().sort((a,b)=>avg(by(b,5).map(n=>val[n]))-avg(by(a,5).map(n=>val[n]))).slice(0,5);
+  for(const A of top)for(const B of top)if(A!==B)for(const [x,y] of [[7,3],[5,5],[5,3],[3,3]])if(x+y<=sz&&A.length>=x&&B.length>=y)C.push(new Set([...by(A,x),...by(B,y)]));
   let best=null;for(const c of C){layout(c);const v=ourPower();if(!best||v>best.v+.01)best={v,l:S.line.map(l=>({...l}))}}S.line=best.l;save()}
-/** c가 있으면 그 등급 선수를 k명까지 먼저 씀 */
-function layout(c){const own=Object.keys(S.own).map(n=>({n,p:P[n],v:avg(statOf(n))+(c&&grOf(n)===c[0]?1000:0)}));if(c){own.sort((a,b)=>b.v-a.v);own.forEach((o,i)=>{if(o.v>1000)o.v=o.v-1000+(i<c[1]?60:0)})};const used=new Set(),L=[];for(const pos of size()===6?[...POS6,...POS.filter(x=>!POS6.includes(x))]:POS){let b=null,bv=-1;for(const o of own){if(used.has(o.n))continue;const v=o.v*fit(o.p,pos);if(v>bv){bv=v;b=o}}used.add(b.n);L.push({n:b.n,pos})}
+/** c에 든 선수를 먼저 씀 */
+function layout(c){const own=Object.keys(S.own).map(n=>({n,p:P[n],v:avg(statOf(n))+(c&&c.has(n)?60:0)}));const used=new Set(),L=[];for(const pos of size()===6?[...POS6,...POS.filter(x=>!POS6.includes(x))]:POS){let b=null,bv=-1;for(const o of own){if(used.has(o.n))continue;const v=o.v*fit(o.p,pos);if(v>bv){bv=v;b=o}}used.add(b.n);L.push({n:b.n,pos})}
   /* 두 명씩 바꿔 보며 팀 전체 점수가 가장 높은 배치를 찾음 */
   const V=Object.fromEntries(own.map(o=>[o.n,o.v])),w=x=>size()===6&&!POS6.includes(x)?.2:1,sc=(n,pos)=>V[n]*fit(P[n],pos)*w(pos);for(let go=1,k=0;go&&k<30;k++){go=0;for(const a of L){for(const c of L)if(a!==c&&sc(a.n,c.pos)+sc(c.n,a.pos)>sc(a.n,a.pos)+sc(c.n,c.pos)+.01){[a.n,c.n]=[c.n,a.n];go=1}for(const o of own)if(!L.some(l=>l.n===o.n)&&sc(o.n,a.pos)>sc(a.n,a.pos)+.01){a.n=o.n;go=1}}}
   L.sort((a,b)=>{const s=n=>{const t=statOf(n);return t[1]+t[3]};return s(b.n)-s(a.n)});const pw=L.map(l=>[l,statOf(l.n)[0]]).sort((a,b)=>b[1]-a[1])[0][0];L.splice(L.indexOf(pw),1);L.splice(3,0,pw);S.line=L}
