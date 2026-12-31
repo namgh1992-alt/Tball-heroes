@@ -1,0 +1,6 @@
+학교안심 보드마카 R (Hakgyoansim Boardmarker R)
+Copyright (c) 2025 by KERIS. All rights reserved.
+교육부, 시도교육청, 한국교육학술정보원(KERIS)이 나눠 주는 학교안심 글꼴이며 SIL Open Font License 1.1에 따라 씁니다.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
