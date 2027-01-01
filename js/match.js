@@ -700,7 +700,7 @@ export class Match{
     const CL=this._cl||(this._cl=[...this.team[0].map(q=>q.c),...this.team[1].map(q=>q.c),this.ump]);pass(CL,this.camera);if(!this.blobs)this.blobs=new Blobs(this.g);if(!QL.v.sh){const L=[];for(const c of CL)if(c.g.visible&&c.w.visible)L.push([c.g.position.x,c.g.position.z,1.05]);if(this.ballM.visible)L.push([this.ballM.position.x,this.ballM.position.z,.34,this.ballM.position.y]);this.blobs.set(L)}else this.blobs.m.visible=false;
   }
   screen(b){const p=new V3(BASE[b][0],.3,BASE[b][1]).project(this.camera);return [p.x*.5+.5,-p.y*.5+.5]}
-  dispose(){this.disposed=true;for(const t of this.team)for(const q of t)q.c.dispose();this.fx.dispose();this.glow.dispose();this.ump.dispose();this.g.removeFromParent()}
+  dispose(){this.disposed=true;this.g.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&(o.parent===this.g||o.parent.parent===this.g))o.geometry.dispose()});for(const t of this.team)for(const q of t)q.c.dispose();this.fx.dispose();this.glow.dispose();this.ump.dispose();this.g.removeFromParent()}
 }
 Object.assign(Match.prototype,rundown,ending,homer);
 const F1NAME={slide:'슬라이딩 캐치',jump:'점프 캐치'};

@@ -132,11 +132,14 @@ export const ourPower=()=>avg(ourPlayers(size()).map(p=>avg(p.st)*p.fit));
 export function teamStat(){const L=ourPlayers(size()),q=k=>avg(L.map(p=>avg(k.map(i=>p.st[i]))*(k[0]>=5&&k[0]<9?p.fit:1)));const raw=avg(lineOf().map(l=>avg(statOf(l.n))*fit(P[l.n],l.pos)));return {all:ourPower(),up:ourPower()-raw,atk:q([0,1,2]),def:q([5,6,7,8]),run:q([3,4]),tem:q([9])}}
 // ---------- 상대 팀
 const AV=[0,1,1,2,2,5,3,4,4,5];
-export function oppStat(k,no,plus=0){return DB.opp[k-1].st.map(v=>{const L=95;return Math.min(98,L-(L-v)*Math.pow(.78,no-1)+plus)})}
+/** 시즌마다 상대의 힘: 첫 시즌과 두 번째 시즌은 조금 약하고, 네 번째 시즌부터는 갈수록 더 세짐 */
+const SM=[.90,.935,.975,1,1.02,1.04,1.06],SB=[-.06,-.03,0,.02,.04],ofS=(A,no)=>A[Math.min(A.length,Math.max(1,no))-1];
+export function oppStat(k,no,plus=0){const m=ofS(SM,no);return DB.opp[k-1].st.map(v=>{const L=95;return Math.min(98,(L-(L-v)*Math.pow(.78,no-1))*m+plus)})}
 export function oppTeam(k,no,plus,n){const q=tm(k),t=DB.teams[q],st=oppStat(k,no,plus),pl=DB.players.filter(p=>p.team===t.name&&(n===10||POS6.includes(p.pos)));
   return {name:t.name,uni:{a:t.a,b:t.b,m:q},trait:{pull:0,foul:q===2?.16:.09,fly:q===3?.62:q===8?.5:q===5?.2:.34},ov:avg(st),
    players:pl.map(p=>{const m=avg(p.st);return {...p,slot:p.pos,gr:GR.indexOf(p.g),st:p.st.map((v,i)=>Math.max(8,Math.min(99,st[AV[i]]+(v-m)*.6)))}})}}
-export const bookOf=ov=>Math.min(.97,.45+ov*.0055);
+/** 상대 수비가 알맞은 곳으로 던질 비율 */
+export const bookOf=(ov,no=3)=>Math.max(.45,Math.min(.97,.45+ov*.0055+ofS(SB,no)));
 // ---------- 시즌
 export function newSeason(){archive();const no=S.season?S.season.no+1:1;const st={};for(let i=0;i<11;i++)st[i]={w:0,l:0,t:0,rs:0,ra:0};
   S.season={no,rd:0,g:0,st,log:{},mode:'reg',okc:{},stat:{dp:0,hr:0,cards:[0,0],cheers:0}};if(no>1)for(const n in S.own){}skipBye();save()}

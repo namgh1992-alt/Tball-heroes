@@ -398,3 +398,32 @@ body.inmatch,body.inmatch canvas,body.inmatch #match>*:not(.sheet){touch-action:
 @media(max-width:480px){.mfx li{grid-template-columns:36px 1fr;gap:5px;font-size:13.5px;letter-spacing:-.03em}.mfx b{font-size:13px;padding:0 2px}}
 /* 런다운: 방향을 바꾸기 좋은 때 */
 .runui.rdn button.fe1{box-shadow:0 0 0 5px #ffe9a8,0 0 14px 4px #ffd873b0}.runui.rdn button.fe2{background:#ffd23f!important;color:#20296a!important;box-shadow:0 0 0 7px #fff,0 0 26px 10px #ffb43c;transform:scale(1.07)}
+/* ---------- 가진 카드: 카드 전체가 빛을 받아 반짝임 (뒤로 번지는 빛, 카드를 쓸고 가는 빛, 틀 위의 별빛) */
+.pc.fr{isolation:isolate}.pc.g0b{--gl:#dfeaf5;--sh:#ffffff8c}.pc.g1b{--gl:#6cc8ff;--sh:#e4f7ffa6}.pc.g2b{--gl:#b87cff;--sh:#f6e6ffad}.pc.g3b{--gl:#ffc02e;--sh:#fff6cfc4}
+.pc.fr:not(.no)::before{content:'';position:absolute;z-index:-1;inset:11% 9% 9%;border-radius:13%;background:var(--gl);box-shadow:0 0 7cqw 5cqw var(--gl);opacity:.75}.pc.g0b:not(.no)::before{opacity:.45}
+.shn{position:absolute;inset:0;pointer-events:none}.shn i{position:absolute;inset:0;overflow:hidden;-webkit-mask:url(../art/cardmask.webp) 0 0/400% 100%;mask:url(../art/cardmask.webp) 0 0/400% 100%}
+.g1b .shn i{-webkit-mask-position:33.333% 0;mask-position:33.333% 0}.g2b .shn i{-webkit-mask-position:66.667% 0;mask-position:66.667% 0}.g3b .shn i{-webkit-mask-position:100% 0;mask-position:100% 0}
+.shn i::before{content:'';position:absolute;top:-20%;left:0;width:70%;height:140%;transform:translateX(-160%) skewX(-18deg);background:linear-gradient(90deg,transparent,var(--sh) 34%,#ffffff24 44%,#ffffff24 58%,var(--sh) 66%,transparent)}
+.shn::before,.shn::after{content:'';position:absolute;inset:0;background:url(../art/cardstar.webp) var(--sx,0%) 0/400% 200%;opacity:.85}.shn::after{background-position-y:100%;opacity:.4}.g1b .shn{--sx:33.333%}.g2b .shn{--sx:66.667%}.g3b .shn{--sx:100%}
+@media(prefers-reduced-motion:no-preference){
+.pc.fr:not(.no):not(.see) *,.pc.fr:not(.no):not(.see)::before{animation:none!important}
+.pc.see::before{animation:cgl 2.8s ease-in-out infinite alternate}
+.pc.see .shn i::before{animation:csw 5.2s ease-in-out infinite}.pc.g2b.see .shn i::before{animation-duration:4.4s}.pc.g3b.see .shn i::before{animation-duration:3.6s}
+.pc.see .shn::before{animation:cst 1.9s ease-in-out infinite alternate}.pc.see .shn::after{animation:cst 2.5s ease-in-out infinite alternate-reverse}
+.pc.fr:nth-child(3n+1) .shn i::before{animation-delay:-1.4s!important}.pc.fr:nth-child(3n+2) .shn i::before{animation-delay:-2.9s!important}.pc.fr:nth-child(2n) .shn::before{animation-delay:-1.1s!important}.pc.fr:nth-child(3n) .shn::after{animation-delay:-1.7s!important}}
+@keyframes cgl{from{opacity:.35}to{opacity:1}}@keyframes cst{0%,15%{opacity:.05}100%{opacity:1}}@keyframes csw{0%,35%{transform:translateX(-160%) skewX(-18deg)}85%,100%{transform:translateX(230%) skewX(-18deg)}}
+html,body{overscroll-behavior:none}
+.relo{position:fixed;inset:0;z-index:999;display:grid;align-content:center;justify-items:center;gap:10px;background:#20296af2;color:#fff;text-align:center;padding:24px}.relo b{font-size:26px;font-weight:400}.relo span{font-size:17px}
+/* ---------- 가진 카드: 홀로그램 포일. 배경에는 무지갯빛 조각, 틀에는 둘레를 도는 빛, 카드가 기울 때마다 번쩍이는 빛 */
+.cbg{isolation:isolate}.cbg i{position:absolute;left:-60%;top:-60%;width:220%;height:220%;background:url(../art/cardfoil.webp) 0 0/100% 100%;mix-blend-mode:screen;opacity:.62}.g0b .cbg i{opacity:.30}.g1b .cbg i{opacity:.52}.g3b .cbg i{opacity:.72}
+.shn u{position:absolute;inset:0;overflow:hidden;-webkit-mask:url(../art/frame.webp) 0 0/400% 100%;mask:url(../art/frame.webp) 0 0/400% 100%;mix-blend-mode:color-dodge;opacity:.62}.g0b .shn u{opacity:.42}
+.g1b .shn u{-webkit-mask-position:33.333% 0;mask-position:33.333% 0}.g2b .shn u{-webkit-mask-position:66.667% 0;mask-position:66.667% 0}.g3b .shn u{-webkit-mask-position:100% 0;mask-position:100% 0;opacity:.72}
+.shn u::before{content:'';position:absolute;left:-40%;top:-21%;width:180%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent 0 3%,#ff4f9ecc 7%,#ffc94acc 11%,#fffbe8 15%,#5affc8cc 19%,#4f9dffcc 23%,#a86bffaa 27%,transparent 33% 52%,#4fd0ffbb 57%,#fffbe8 64%,#ff8ad0bb 70%,transparent 77%)}
+.shn i::before{width:95%;background:linear-gradient(90deg,transparent,#ff8ad022 18%,#ffe98a40 28%,#ffffffd0 38%,#ffffff38 43%,#8ff0ff40 54%,#ffffff9c 60%,#b79bff30 68%,transparent)}
+.g0b .shn i::before{opacity:.6}
+@media(prefers-reduced-motion:no-preference){
+.pc.see .cbg i{animation:hol 7s ease-in-out infinite alternate}.pc.see .shn u::before{animation:crn 5s linear infinite}.pc.g3b.see .shn u::before{animation-duration:3.4s}
+.pc.g2b.see,.pc.g3b.see{animation:tlt 5.2s ease-in-out infinite}.pc.g3b.see{animation-duration:4.4s}.pc.fr:nth-child(2n).see{animation-delay:-2.1s}.pc.fr:nth-child(3n).see{animation-delay:-3.3s}.pc.fr:nth-child(3n+1) .cbg i{animation-delay:-3s!important}.pc.fr:nth-child(3n+2) .cbg i{animation-delay:-5.2s!important}.pc.fr:nth-child(2n) .shn u::before{animation-delay:-1.7s!important}
+}
+@keyframes hol{from{transform:translate(-11%,-9%)}to{transform:translate(13%,12%)}}@keyframes crn{to{transform:rotate(360deg)}}
+@keyframes tlt{0%,100%{transform:perspective(620px) rotateY(-9deg) rotateX(3deg)}50%{transform:perspective(620px) rotateY(9deg) rotateX(-3deg)}}
