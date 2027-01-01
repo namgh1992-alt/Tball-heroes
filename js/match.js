@@ -3,7 +3,7 @@ import {teeModel} from './yard.js';
 import * as THREE from 'three';
 import {Character,propGeo,propMesh,charMat,clipLen} from './chars.js';
 import {D,BASE,wallR} from './stadium.js';
-import {ST,f,clamp,POS10,POS6,flight,fairFoul,intercept,attempt,attemptG,catchP,TIMING,gradeV,effPow,aimErr,GREEN,hands,MOVE,recommend,stateName,RUNK,REACT} from './rules.js';
+import {ST,f,clamp,POS10,POS6,flight,fairFoul,intercept,attempt,attemptG,catchP,TIMING,gradeV,hrP,shortOf,effPow,aimErr,GREEN,hands,MOVE,recommend,stateName,RUNK,REACT} from './rules.js';
 import {Box} from './stat.js'; import {CV,HARD,chooseCatch,settle} from './catch.js';
 import {shiftAt,oppShift,tend,tendText,shiftName,gap,legal,CHANCE} from './shift.js';
 import {oppHit,press} from './oppbat.js';
@@ -165,7 +165,7 @@ export class Match{
     if(o.pow<20&&!o.early&&!miss){this.snd.bat(.15);this.roll(o);return this.strike('번트는 스트라이크예요. 끝까지 힘껏 휘둘러요!')}
     if(miss){this.snd.bat(miss==='tee'?.12:0);return this.strike(miss==='tee'?'공 대신 티를 쳤어요. 헛스윙과 같아요.':'공 위로 지나갔어요. 헛스윙!')}
     const elev=clamp(12+o.h*44,-9,56),v=f.ballV(effPow(o.pow),this.bq.st[ST.pow]);const eff=(this.boost||1)*v*(this.scenario?1:gradeV(this.bq.p.gr??0,o.pow,o.h))*(1-Math.max(0,Math.abs(o.h-.2)-.45)*.35);
-    this.boost=1;this.hitDir=o.dir;if(this.isUs()&&!this.practice){const k=this.order[0]%this.n;(this.hist[k]=this.hist[k]||[]).push(Math.round(o.dir));if(this.hist[k].length>4)this.hist[k].shift()}this.fl=flight(o.dir,elev,eff);{const l=this.fl.land,P=this.fl.P,q=P[l>0?l:P.length-1];this.hitFar=Math.hypot(q[0],q[2])}this.snd.bat(clamp(eff/22,.4,1));const pw=clamp((eff-7)/15,0,1),a=o.dir*Math.PI/180;this.hitK=pw;this.shake=this.calm?0:.03+pw*.10;this.hold=.03+pw*.085;this.maxH=Math.max(...this.fl.P.map(p=>p[1]));this.fx.hit(new V3(0,.78,.72),new V3(Math.sin(a),clamp(elev/45,.05,.8),-Math.cos(a)),pw);this.ui.impact&&this.ui.impact(this,pw);
+    const bst=(this.boost||1)>1;this.boost=1;this.hitDir=o.dir;if(this.isUs()&&!this.practice){const k=this.order[0]%this.n;(this.hist[k]=this.hist[k]||[]).push(Math.round(o.dir));if(this.hist[k].length>4)this.hist[k].shift()}this.fl=flight(o.dir,elev,eff);if(this.fl.hr&&!this.scenario&&!this.practice){this.log.hrT=(this.log.hrT||0)+1;if(R()>=hrP(this.bq.st,this.bq.p.gr??0,o.pow,o.h,bst?.06:0))this.fl=shortOf(o.dir,elev,eff)}{const l=this.fl.land,P=this.fl.P,q=P[l>0?l:P.length-1];this.hitFar=Math.hypot(q[0],q[2])}this.snd.bat(clamp(eff/22,.4,1));const pw=clamp((eff-7)/15,0,1),a=o.dir*Math.PI/180;this.hitK=pw;this.shake=this.calm?0:.03+pw*.10;this.hold=.03+pw*.085;this.maxH=Math.max(...this.fl.P.map(p=>p[1]));this.fx.hit(new V3(0,.78,.72),new V3(Math.sin(a),clamp(elev/45,.05,.8),-Math.cos(a)),pw);this.ui.impact&&this.ui.impact(this,pw);
     if(o.early){this.live(true);return}
     this.live(false);
   }
