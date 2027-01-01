@@ -133,7 +133,7 @@ export class Match{
   movePer(){return clamp(3-((this.lv||50)-45)*.036,1.3,3)}
   /** 공격 때: 상대 수비가 자리를 바꿈. 가끔은 두 사람 사이가 크게 벌어짐 */
   shuffle(){const base=shiftAt,keep=this.hole;this.oSh=oppShift(this.bq,this.hist[this.order[0]%this.n],this.lv);for(const q of this.F)[q.hx,q.hz]=base(q.pos,q.home,this.oSh);this.hole=null;
-    const p=this.holeOk?this._hp??clamp(.36-((this.lv||50)-45)*.004,.16,.36):0;this.holeOk=false;if(R()<p){const hi=R()<.42,L=this.F.filter(q=>q.pos!=='본루수'&&/익수|견수/.test(q.pos)===hi).sort((a,b)=>Math.atan2(a.hx,-a.hz)-Math.atan2(b.hx,-b.hz)),i=R()*(L.length-1)|0;
+    const p=this.holeOk?this._hp??clamp(.36-((this.lv||50)-45)*.004,.16,.36)+(this.dz||0)*.14:0;this.holeOk=false;if(R()<p){const hi=R()<.42,L=this.F.filter(q=>q.pos!=='본루수'&&/익수|견수/.test(q.pos)===hi).sort((a,b)=>Math.atan2(a.hx,-a.hz)-Math.atan2(b.hx,-b.hz)),i=R()*(L.length-1)|0;
       L.forEach((q,j)=>{const a=j<=i?-1:1,k=(hi?3.6:2.0)*(j===i||j===i+1?1:.45);[q.hx,q.hz]=legal(q.pos,q.hx+a*k,q.hz)});this.hole={hi}}}
   wide(h){return gap(this,h)}
   /** 정말 기회인 틈만 돌려줌 */
@@ -141,7 +141,7 @@ export class Match{
   chance(){if(this.scenario||!this.hole)return null;const g=gap(this,this.hole.hi?.5:0);return g.w>=CHANCE[g.hi?1:0]*.7?g:null}
   /** 빈 곳으로 친 공을 옆 야수가 미리 읽고 달려감. 스피드·반응·집중이 높을수록, 뒤쪽 팀일수록 잘 읽음 */
   readHole(dir){const g=this.chance();this.inHole=!!g&&dir>g.a-5&&dir<g.b+5;if(!this.inHole)return;const at=q=>Math.atan2(q.x,-q.z)*57.3,L=this.F.filter(q=>q.pos!=='본루수'&&/익수|견수/.test(q.pos)===g.hi).sort((a,b)=>Math.abs(at(a)-dir)-Math.abs(at(b)-dir)).slice(0,2);let n=0;
-    for(const q of L){const s=q.st,m=(s[ST.spd]+s[ST.rea]+s[ST.foc])/3,p=clamp(.40+(m-45)*.012+((this.lv||50)-45)*.003,.15,.85);if(R()<p){const t=s.slice();t[ST.spd]=Math.min(165,t[ST.spd]+72);t[ST.rea]=Math.min(140,t[ST.rea]+45);q.st=t;n++}}
+    for(const q of L){const s=q.st,m=(s[ST.spd]+s[ST.rea]+s[ST.foc])/3,p=clamp(.40+(m-45)*.012+((this.lv||50)-45)*.003,.15,.85)*(1-(this.dz||0)*.5);if(R()<p){const t=s.slice();t[ST.spd]=Math.min(165,t[ST.spd]+72);t[ST.rea]=Math.min(140,t[ST.rea]+45);q.st=t;n++}}
     this.readN=n;if(n&&!this.fast)this.ui.toast('수비가 빈 곳을 읽고 달려가요!','warn')}
   setShift(k,my){this.shift=k==='my'?{k,my}:{k};if(this.phase==='opp'||this.phase==='half')this.fieldersHome()}
   // ---------- 타격
@@ -188,17 +188,17 @@ export class Match{
     const occ=[0,0,0,0];this.runners.forEach(r=>occ[r.b]=1);
     for(const r of this.runners){r.from=r.b;r.d=0;r.forced=r.b===1||(r.b===2&&occ[1])||(r.b===3&&occ[1]&&occ[2]);r.delay=f.start(r.q.st[ST.sen]);r.back=false}
     // 수비: 가장 빨리 닿는 야수
-    const {hr,gd}=this.fl;let L=this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ez)}));
+    const {hr,gd}=this.fl;let L=this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed)}));
     L=nearFirst(L);
     this.chain=L;this.setPrimary(0);this.att=null;
     if(!this.isUs()&&!this.scenario&&!early&&!hr&&!gd){const h0=L[0].h,hard=h0.air&&(h0.kind==='slide'||h0.kind==='jump');
-      if((!h0.air||hard)&&this.fl.land>0){let b=null;for(const q of this.F){const t=attempt(this.fl,q.x,q.z,q.st,this.ez);if(t&&(!b||t.diff<b.diff))b={...t,q}}
-        if(b&&b.t>=.72){const G=this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ez,1)})).sort((x,y)=>x.h.t-y.h.t);L[0].q.role='idle';const own=G.find(x=>x.q===b.q);if(own.h.t<=G[0].h.t+.12)G.sort((x,y)=>(y===own)-(x===own));this.chain=G;this.setPrimary(0);b.p=catchP(b.q.st,b.diff);this.att=b;this.box.pb.att=b.q}}}
+      if((!h0.air||hard)&&this.fl.land>0){let b=null;for(const q of this.F){const t=attempt(this.fl,q.x,q.z,q.st,this.ed);if(t&&(!b||t.diff<b.diff))b={...t,q}}
+        if(b&&b.t>=.72){const G=this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,1)})).sort((x,y)=>x.h.t-y.h.t);L[0].q.role='idle';const own=G.find(x=>x.q===b.q);if(own.h.t<=G[0].h.t+.12)G.sort((x,y)=>(y===own)-(x===own));this.chain=G;this.setPrimary(0);b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}}
     // 빠르게 빠져나가는 땅볼: 내야수가 몸을 날려 볼 수 있음
     if(!this.isUs()&&!this.scenario&&!early&&!hr&&!gd&&!this.att&&this.pr&&!this.pr.h.air){const h0=this.pr.h,R0=Math.hypot(h0.x,h0.z);let b=null;
-      if(R0>21){for(const q of this.F){if(Math.hypot(q.x,q.z)>25)continue;const t=attemptG(this.fl,q.x,q.z,q.st,this.ez);if(t&&t.t<h0.t+.01&&(!b||t.diff<b.diff))b={...t,q}}}
+      if(R0>21){for(const q of this.F){if(Math.hypot(q.x,q.z)>25)continue;const t=attemptG(this.fl,q.x,q.z,q.st,this.ed);if(t&&t.t<h0.t+.01&&(!b||t.diff<b.diff))b={...t,q}}}
       else if(h0.kind==='slide'||h0.d>1.8&&h0.m<.22&&h0.spd>8&&R()<.7)b={i:h0.i,t:h0.t,kind:'slide',diff:clamp(.28+(h0.d-1.8)*.10+(h0.spd-9)*.03-h0.m*.8,.15,.8),x:h0.x,y:h0.y,z:h0.z,d:h0.d,gnd:1,q:this.pr.q};
-      if(b&&b.t>=.85&&Math.abs(b.x)<-b.z-.3){if(b.q===this.pr.q){const G=this.F.filter(q=>q!==b.q).map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ez,Math.max(b.i+3,2))})).sort((x,y)=>x.h.t-y.h.t);this.chain=G;this.pr.q.role='idle';this.setPrimary(0)}b.p=catchP(b.q.st,b.diff);this.att=b;this.box.pb.att=b.q}}
+      if(b&&b.t>=.85&&Math.abs(b.x)<-b.z-.3){if(b.q===this.pr.q){const G=this.F.filter(q=>q!==b.q).map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,Math.max(b.i+3,2))})).sort((x,y)=>x.h.t-y.h.t);this.chain=G;this.pr.q.role='idle';this.setPrimary(0)}b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}
     this.ff=fairFoul(this.fl,this.pr&&!hr?this.pr.h.i:1e9);
     if(hr||gd){this.pr=null}
     const h=this.pr&&this.pr.h;this.willFly=!!(h&&h.air)||!!this.att&&!this.att.gnd;
@@ -237,7 +237,7 @@ export class Match{
   rechase(){const p=this.pr,B=this.ball;if(!p||this.scenario||p.att||p.v||p.anim||p.miss||this.phase!=='live'||!(B.mode==='path'||B.mode==='loose')||this.lt<(this.rcT||0))return;this.rcT=this.lt+.1;const left=p.h.t-this.lt;if(left<.4)return;
     const lt=this.lt,busy=q=>q.busy>.15||q.role==='dive'||q.role==='rd',vel=q=>f.run(q.st[ST.spd])*RUNK;let b=null;
     if(B.mode==='path'){const from=Math.max(2,Math.ceil(B.i)+3);if(from>=this.fl.P.length-2&&p.h.i<from)return;
-      for(const q of this.F){if(busy(q)||p.h.air&&q===p.q)continue;const re=REACT+this.ez-q.st[ST.rea]*.004,h=intercept(this.fl,q.x,q.z,q.st,Math.max(this.ez,lt-re+this.ez),p.h.air?from:Math.max(from,this.fl.land>0?this.fl.land+2:0));
+      for(const q of this.F){if(busy(q)||p.h.air&&q===p.q)continue;const re=REACT+this.ed-q.st[ST.rea]*.004,h=intercept(this.fl,q.x,q.z,q.st,Math.max(this.ed,lt-re+this.ed),p.h.air?from:Math.max(from,this.fl.land>0?this.fl.land+2:0));
         if(!!h.air!==!!p.h.air||h.t<lt+.3)continue;const k=h.t+(q===p.q?0:q.role==='cover'?.45:p.h.air?.3:.12);if(!b||k<b.k)b={q,h,k}}}
     else{const e=[B.x1,B.z1],T=B.T||.5;for(const q of this.F){if(busy(q)||q===p.q)continue;for(let t=Math.max(lt+.3,B.t0+.4);t<p.h.t;t+=.05){const u=clamp((t-B.t0)/T,0,1),x=lerp(B.x0,e[0],u),z=lerp(B.z0,e[1],u);if(Math.hypot(q.x-x,q.z-z)-.5<=(t-lt)*vel(q)){const k=t+(q.role==='cover'?.8:.12);if(!b||k<b.k)b={q,k,h:{i:1,t,kind:'loose',m:1,air:false,x,y:.05,z,d:1}};break}}}}
     if(!b||b.k>=p.h.t-.03||b.q===p.q&&b.h.t>p.h.t-.12)return;
@@ -362,7 +362,7 @@ export class Match{
         else if(q.role==='ball'&&this.pr&&q===this.pr.q){const A=this.att&&!this.att.gnd&&!this.att.used&&this.lt<this.att.t?this.att:null;
           if(!A&&!this.pr.miss&&this.pr.v===undefined&&this.pr.h.kind!=='loose'){const h0=this.pr.h,l0=h0.t-this.lt,far=h0.kind==='jump'&&this.pr.wp===null&&!q.bk;if(l0<(far?1.0:h0.kind==='slide'?.55:.62)){const c=chooseCatch(h0,q.x,q.z,this.incoming(h0),l0,!!this.pr.wp||q.bk,this.pr.chase);if(c||l0<.5)this.pr.v=c;if(c)this.pr.h=settle(h0,this.fl.P,this.fl.land,c.gy)}}
           const V=!A&&this.pr.v||null,h=A?{...this.pr.h,kind:'wait',air:false,x:A.x,z:A.z,t:A.t}:this.pr.h,left=h.t-this.lt;tx=h.x;tz=h.z;const d=Math.hypot(tx-q.x,tz-q.z);const l=Math.hypot(h.x,h.z)||1;const off=h.kind==='slide'?.95:h.kind==='wait'?1.15:.38;const ux=(q.x-tx)/(d||1),uz=(q.z-tz)/(d||1);if(V){tx+=V.ox;tz+=V.oz}else if(d>.01){tx+=ux*off;tz+=uz*off}
-          const re=REACT+this.ez-q.st[ST.rea]*.004;if(this.lt<re*.8)v=0;else{const dd=Math.hypot(tx-q.x,tz-q.z);const deepBack=!V&&!this.pr.chase&&dd>1.4&&((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l>3;v=left>.02?deepBack?v*1.05:clamp(dd/left*1.06,0,v*(V&&this.pr.anim&&HARD.has(V.c)?1.9:1.35)):v*1.6}
+          const re=REACT+this.ed-q.st[ST.rea]*.004;if(this.lt<re*.8)v=0;else{const dd=Math.hypot(tx-q.x,tz-q.z);const deepBack=!V&&!this.pr.chase&&dd>1.4&&((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l>3;v=left>.02?deepBack?v*1.05:clamp(dd/left*1.06,0,v*(V&&this.pr.anim&&HARD.has(V.c)?1.9:1.35)):v*1.6}
           // 뒤로 넘어가는 공: 앞쪽에 먼저 가 있다가, 공을 보며 뒷걸음질
           if(!V&&h.air&&h.kind!=='slide'&&this.pr.chase===undefined&&left<2.6){const l2=Math.hypot(h.x,h.z)||1,o=((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l2;this.pr.chase=h.kind!=='over'&&!A&&o>2.0&&o>d*.6&&d/Math.max(.3,left)>1.7&&R()<.72;if(this.pr.chase)this.pr.wp=null}
           if(!V&&!this.pr.chase&&h.air&&(h.kind==='jump'||h.kind==='fly')){const l2=Math.hypot(h.x,h.z)||1,ox=h.x/l2,oz=h.z/l2,rx=h.x-q.x,rz=h.z-q.z,o=rx*ox+rz*oz,e=Math.hypot(rx,rz),J=h.kind==='jump';
@@ -376,7 +376,7 @@ export class Match{
           else if(this.isFly&&left>.4&&Math.hypot(tx-q.x,tz-q.z)<.3&&!q.called&&left<1.6){q.called=true;q.c.play(left>.8?'call':'look_up',{fade:.15,force:true});this.ui.tag('내 공!',{q:{c:q.c}})}
         }
         else if(q.role==='hr'){[tx,tz]=q.hrT;v*=1.12;if(this.lt<REACT)v=0;if(this.awarding){if(!q.sad){q.sad=1;q.hs=this.lt+(q===this.hc[0]?.12:.40)}if(this.lt<q.hs)v*=.45;else{tx=q.x;tz=q.z;if(q.sad===1){q.sad=2;const b=this.fl.P[this.fl.P.length-1];q.c.face2(b[0]-q.x,b[2]-q.z);q.c.play('oh_no',{force:true,at:0,fade:.16});q.c.express('sad',3.2);q.busy=2.7}else if(this.lt>q.hs+.8)q.c.face2(-q.x,-q.z,Math.min(1,dt*5))}}}
-        else if(q.role==='dive'){const a=this.att;if(!a||a.used||this.lt>a.t+.05||this.ball.mode!=='path'){q.role=a&&a.role0||'back';if(q.role==='idle')q.role='back'}else{const d=Math.hypot(a.x-q.x,a.z-q.z)||1,re=REACT+this.ez-q.st[ST.rea]*.004;tx=a.x+(q.x-a.x)/d*1.0;tz=a.z+(q.z-a.z)/d*1.0;v=this.lt<re*.8?0:clamp(Math.hypot(tx-q.x,tz-q.z)/Math.max(.05,a.t-.2-this.lt),0,v*1.2)}}
+        else if(q.role==='dive'){const a=this.att;if(!a||a.used||this.lt>a.t+.05||this.ball.mode!=='path'){q.role=a&&a.role0||'back';if(q.role==='idle')q.role='back'}else{const d=Math.hypot(a.x-q.x,a.z-q.z)||1,re=REACT+this.ed-q.st[ST.rea]*.004;tx=a.x+(q.x-a.x)/d*1.0;tz=a.z+(q.z-a.z)/d*1.0;v=this.lt<re*.8?0:clamp(Math.hypot(tx-q.x,tz-q.z)/Math.max(.05,a.t-.2-this.lt),0,v*1.2)}}
         else if(q.role==='cover'){const b=BASE[q.base];const k=q.base===1?[.15,-.25]:q.base===4?[.05,-.35]:q.base===2?[0,-.32]:[-.15,-.25];tx=b[0]+k[0];tz=b[1]+k[1];if(this.lt<.35)v=0}
         else if(q.role==='back'||q.role==='relay'||q.role==='sup'){if(q.bx!==undefined){tx=q.bx;tz=q.bz;if(q.role==='back'&&!q.fast)v*=.8}if(this.lt<.4)v=0}
       }else v*=this.phase==='aim'?1.25:.95;
@@ -396,7 +396,7 @@ export class Match{
   /** 공이 날아오는 쪽(야수가 볼 방향) */
   incoming(h){const P=this.fl.P,i=Math.min(P.length-1,h.i|0),a=P[Math.max(0,i-14)],b=P[i],x=a[0]-b[0],z=a[2]-b[2],l=Math.hypot(x,z);return l>.05?[x/l,z/l]:[-h.x,-h.z]}
   gather(){ // 공 잡는 순간
-    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ez*.12+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
+    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ed*.12+this.dzU*.07+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
     if(this.has(q.q,'튼튼 글러브')&&(h.spd>13||h.kind==='block')&&pd>.02){pd/=2;this.skill(q.q,'튼튼 글러브')}this.move=mv;if(this.first&&!this.isUs())this.ui.auto(mv,q.q.p.n);
     let pz=null;if(!at&&!this.scenario&&!this.practice){pz=press(this.bq.st,st,h);const near=Math.hypot(h.x,h.z)<24&&!h.air;pd+=pz.hard+(near?pz.fast*.6:0)}
     const fair=fairXZ2(h);
@@ -439,6 +439,9 @@ export class Match{
       if(r.back&&r.b===k&&r.must)return {r,tr:r.d/this.vOf(r),force:true,ret:true}}
     return null}
   /** 상대 수비의 눈대중(초). 어려운 상대일수록 실제와 거의 같음 */
+  /** 첫 두 시즌에는 우리가 칠 때 상대 수비가 늦게 움직이고, 빈 곳이 자주 생기고, 공을 더 놓침. 0~1 */
+  get dzU(){return this.isUs()?this.dz||0:0}
+  get ed(){return this.ez+this.dzU*.20}
   misjudge(){return (R()+R()-1)*(1-this.book)*3.4}
   /** 앞 주자를 잡을 수 없으면, 뛰고 있는 다른 주자 앞 베이스로 던져 가둠. 가둘 베이스를 돌려줌 */
   trapAt(exact){if(this.caught&&!this.runners.some(r=>!r.out&&!r.home&&!r.must&&r.to>r.b)||this.scenario||this.last&&!this.three&&!this.br.out)return null;

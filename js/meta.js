@@ -39,9 +39,9 @@ export function starter(b){const T=DB.teams[b].name,C=DB.players.filter(p=>p.g==
 const rookie=n=>({lv:1,xp:0,g:GR.indexOf(P[n].g),eq:{},up:0});
 export function fresh(){const L=starter(0),own={};L.forEach(l=>own[l.n]=rookie(l.n));
   return {v:2,nick:'우리 반',coins:300,tickets:1,ps:{},dp:{},fz:[0,0,0],own,line:L,eq:{},items:{'주먹밥':1,'돋보기 렌즈':1},deco:{},on:{},uni:[DB.teams[0].a,DB.teams[0].b],tut:{},cards:{},rec:[0,0],pity:[0,0],pulls:{},ga:[],hist:[],season:null,
-   lock:null,set:{rule:'all',size:10,cold:10,bgm:true,ump:true,inn:0,games:3,gacha:true,rec:'all',sound:true,voice:false,cards:true,assist:0,low:false,q:'auto',cine:true,home:'art'}}}
+   set:{rule:'all',size:10,cold:10,bgm:true,ump:true,inn:0,games:3,gacha:true,rec:'all',sound:true,voice:false,cards:true,assist:0,low:false,q:'auto',cine:true,home:'art'}}}
 /** 예전 기록 맞추기: 아사달 선수의 새 등급을 반영하고, 이미 하던 사람은 팀 만들기와 훈련을 건너뜀 */
-function norm(o,f){const r=Object.assign(f,o,{set:{...f.set,...(o.set||{})}});if((o.v||1)<2&&o.own){r.v=2;r.base=0;if(o.season||Object.keys(o.tut||{}).length>=8)r.tutDone=1;
+function norm(o,f){const r=Object.assign(f,o,{set:{...f.set,...(o.set||{})}});delete r.lock;if((o.v||1)<2&&o.own){r.v=2;r.base=0;if(o.season||Object.keys(o.tut||{}).length>=8)r.tutDone=1;
     for(const n in r.own){const p=P[n];if(!p||p.team!==DB.teams[0].name)continue;const g=GR.indexOf(p.g),k=r.own[n].up||0,t=g+k;r.own[n].g=Math.min(3,t);if(t>3){r.own[n].up=3-g;r.shards=(r.shards||0)+240*(t-3)}}}
   // 예전의 공용 조각은 주전 선수들에게 똑같이 나눠 줌
   r.ps=r.ps||{};r.dp=r.dp||{};r.fz=r.fz||[0,0,0];if(r.shards>0){const L=(r.line||[]).map(l=>l.n).filter(n=>r.own[n]);if(L.length){const q=Math.ceil(r.shards/L.length);L.forEach(n=>r.ps[n]=(r.ps[n]||0)+q)}}delete r.shards;return r}
@@ -55,21 +55,18 @@ export const addPs=(n,v)=>{S.ps=S.ps||{};S.ps[n]=Math.max(0,psOf(n)+v)};
 export let S=fresh();
 // ---------- 학생별 기록. 학교 이름과 닉네임마다 이 기기에 따로 저장하고, 밖으로 보내지 않음
 const ls={g:k=>{try{return localStorage.getItem(k)}catch{return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},d:k=>{try{localStorage.removeItem(k)}catch{}}};
-const RK=['rule','inn','games','gacha','cards','rec','assist','size','cold'],LK=KEY+'-lock',WK=KEY+'-who',OLD=KEY+'-moved';
+const LK=KEY+'-lock',WK=KEY+'-who',OLD=KEY+'-moved';
 const pkey=w=>KEY+'|'+w.sc.replace(/\s/g,'').toLowerCase().replace(/초등학교$/,'초')+'|'+w.nk.toLowerCase();
 /** 마지막으로 하던 사람 */
 export const last=()=>{try{const w=JSON.parse(ls.g(WK));return w&&w.sc&&w.nk?w:null}catch{return null}};
 let who=null;export const me=()=>who;
 const parseS=t=>{try{return t?norm(JSON.parse(t),fresh()):null}catch{return null}};
-/** 선생님이 잠근 경기 방식은 이 기기를 쓰는 모두에게 똑같이 */
-function devLock(){try{const d=JSON.parse(ls.g(LK));if(d&&d.lock){S.lock=d.lock;Object.assign(S.set,d.set)}else S.lock=null}catch{}}
-export function load(){const w=last(),old=ls.g(KEY);S=w&&parseS(ls.g(pkey(w)))||!ls.g(OLD)&&parseS(old)||fresh();if(ls.g(LK)===null&&S.lock)saveLock();devLock();return S}
-function saveLock(){if(S.lock)ls.s(LK,JSON.stringify({lock:S.lock,set:Object.fromEntries(RK.map(k=>[k,S.set[k]]))}));else ls.s(LK,'{}')}
-export function save(){saveLock();if(who)ls.s(pkey(who),JSON.stringify(S))}
+export function load(){const w=last(),old=ls.g(KEY);S=w&&parseS(ls.g(pkey(w)))||!ls.g(OLD)&&parseS(old)||fresh();ls.d(LK);return S}
+export function save(){if(who)ls.s(pkey(who),JSON.stringify(S))}
 /** 학교와 닉네임으로 시작. 처음 쓰는 이름이면 새 기록을 만들고, 로그인이 생기기 전의 기록은 처음 들어온 사람이 이어받음. 새 기록이면 true */
-export function login(sc,nk){save();who={sc:sc.trim().replace(/\s+/g,' '),nk:nk.trim()};const mine=parseS(ls.g(pkey(who))),old=!mine&&!ls.g(OLD)&&parseS(ls.g(KEY));S=mine||old||fresh();if(old)ls.s(OLD,'1');devLock();S.nick=who.nk;S.school=who.sc;ls.s(WK,JSON.stringify(who));save();return !mine&&!old}
+export function login(sc,nk){save();who={sc:sc.trim().replace(/\s+/g,' '),nk:nk.trim()};const mine=parseS(ls.g(pkey(who))),old=!mine&&!ls.g(OLD)&&parseS(ls.g(KEY));S=mine||old||fresh();if(old)ls.s(OLD,'1');S.nick=who.nk;S.school=who.sc;ls.s(WK,JSON.stringify(who));save();return !mine&&!old}
 /** 내 닉네임과 기록을 이 기기에서 지움 */
-export function wipe(){if(who)ls.d(pkey(who));who=null;ls.d(WK);S=fresh();devLock()}
+export function wipe(){if(who)ls.d(pkey(who));who=null;ls.d(WK);S=fresh()}
 export function logout(){save();who=null}
 export function setS(o){S=norm(o,fresh());if(who){S.nick=who.nk;S.school=who.sc}save()}
 // ---------- 기반 팀. 시즌 안의 번호(0=우리, 1~10=상대)와 팀 번호를 서로 바꿈
@@ -107,9 +104,9 @@ export const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 /** 볼 수 있는 자리 이름. 레전드는 두 자리 */
 export const posOf=p=>p.pos2?p.pos+' · '+p.pos2:p.pos;
 export const fit=(p,pos)=>p.pos===pos||p.pos2===pos||p.ty==='만능형'?1:grp(p.pos)===grp(pos)||p.pos2&&grp(p.pos2)===grp(pos)?.95:.85;
-/** 한 팀 인원(선생님 설정)과 그 인원에 드는 선수 */
+/** 한 팀 인원(설정)과 그 인원에 드는 선수 */
 export const size=()=>+S.set.size===6?6:10;
-/** 콜드게임 점수 차(선생님 설정). 0이면 끝까지 */
+/** 콜드게임 점수 차(설정). 0이면 끝까지 */
 export const coldN=()=>+S.set.cold||0;
 export const lineOf=(n=size())=>S.line.filter(l=>n===10||POS6.includes(l.pos));
 export function synergy(line=lineOf()){const c={},N=line.length;line.forEach(l=>{const t=P[l.n].team;c[t]=(c[t]||0)+1});return teamFx.map(t=>{const n=c[t.name]||0;return {...t,n,N,k:stepOf(n,N)}}).filter(t=>t.n>0).sort((a,b)=>b.n-a.n)}
@@ -133,11 +130,13 @@ export function teamStat(){const L=ourPlayers(size()),q=k=>avg(L.map(p=>avg(k.ma
 // ---------- 상대 팀
 const AV=[0,1,1,2,2,5,3,4,4,5];
 /** 시즌마다 상대의 힘: 첫 시즌과 두 번째 시즌은 조금 약하고, 네 번째 시즌부터는 갈수록 더 세짐 */
-const SM=[.90,.935,.975,1,1.02,1.04,1.06],SB=[-.06,-.03,0,.02,.04],ofS=(A,no)=>A[Math.min(A.length,Math.max(1,no))-1];
+const SM=[.90,.935,.975,1,1.02,1.04,1.06],SB=[-.06,-.03,0,.02,.04],SD=[1,.7,.3,0],ofS=(A,no)=>A[Math.min(A.length,Math.max(1,no))-1];
 export function oppStat(k,no,plus=0){const m=ofS(SM,no);return DB.opp[k-1].st.map(v=>{const L=95;return Math.min(98,(L-(L-v)*Math.pow(.78,no-1))*m+plus)})}
 export function oppTeam(k,no,plus,n){const q=tm(k),t=DB.teams[q],st=oppStat(k,no,plus),pl=DB.players.filter(p=>p.team===t.name&&(n===10||POS6.includes(p.pos)));
   return {name:t.name,uni:{a:t.a,b:t.b,m:q},trait:{pull:0,foul:q===2?.16:.09,fly:q===3?.62:q===8?.5:q===5?.2:.34},ov:avg(st),
    players:pl.map(p=>{const m=avg(p.st);return {...p,slot:p.pos,gr:GR.indexOf(p.g),st:p.st.map((v,i)=>Math.max(8,Math.min(99,st[AV[i]]+(v-m)*.6)))}})}}
+/** 시즌마다 상대 수비를 얼마나 느슨하게 할지(0~1) */
+export const easeD=no=>ofS(SD,no);
 /** 상대 수비가 알맞은 곳으로 던질 비율 */
 export const bookOf=(ov,no=3)=>Math.max(.45,Math.min(.97,.45+ov*.0055+ofS(SB,no)));
 // ---------- 시즌
@@ -194,18 +193,29 @@ export function career(){const o={};const put=(n,a)=>o[n]=addTo(o[n]||zero(),a);
 // ---------- 성장과 보상
 export function gainXp(n,v){const o=S.own[n];let up=0;o.xp+=v;const mx=lmax(n);while(o.lv<mx&&o.xp>=xpNeed(o.lv)){o.xp-=xpNeed(o.lv);o.lv++;up++}if(o.lv>=mx)o.xp=0;return up}
 export function matchReward(win,log,cards){const c=(win===0?120:win===-1?95:70)+log.rec[0]*5+cards[0]*10,t=win===0?1:0;S.coins+=c;S.wins=(S.wins||0)+t;let tk=0;if(t&&S.wins%3===0){S.tickets++;tk=1}const ups=[];for(const l of S.line){const u=gainXp(l.n,130+(win===0?60:0)+log.rec[0]*4);if(u)ups.push([l.n,S.own[l.n].lv])}save();return {c,tk,ups}}
+// ---------- 접속 보너스: 들어온 날만 세는 누적 7일. 쉬어도 이어지고, 7일차를 받으면 다음 날 1일차부터 다시
+export const BONUS=[['c',100],['p',25],['c',150],['p',40],['c',200],['i',1],['g',1]],BODDS=[0,60,35,5];
+export const today=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+/** 오늘 받을 차례(0~6). 이미 받았거나 기기 날짜가 거꾸로 갔으면 -1. 팀을 만들기 전에는 선수 보너스를 미뤄 둠 */
+export function bonusDay(){const b=S.ab||{d:'',n:0},i=b.n%7;return today()<=b.d||need()&&'pg'.includes(BONUS[i][0])?-1:i}
+/** 오늘 보너스를 받음 */
+export function bonusTake(){const i=bonusDay();if(i<0)return null;const [k,v]=BONUS[i],o={i,k,v},any=L=>L[Math.random()*L.length|0];S.ab={d:today(),n:(S.ab?S.ab.n:0)+1};
+  if(k==='c')S.coins+=v;if(k==='p'){o.n=any(Object.keys(S.own));addPs(o.n,v)}if(k==='i'){o.n=any(ITEMS).n;S.items[o.n]=(S.items[o.n]||0)+1}if(k==='g')o.r=pull('bonus');save();return o}
 // ---------- 뽑기 (게임 안에서 모은 코인만)
 let floor=0;
-export function rollGrade(rnd=Math.random){S.pity[0]++;S.pity[1]++;let r=rnd()*100,g=0;for(;g<3;g++){if(r<ODDS[g])break;r-=ODDS[g]}if(S.pity[1]>=40)g=3;else if(S.pity[0]>=10&&g<1)g=1;floor=S.pity[1]>=40?3:S.pity[0]>=10?1:0;if(g>=1)S.pity[0]=0;if(g===3)S.pity[1]=0;return g}
+/** 이만큼 뽑는 안에 희귀 이상, 레전드가 꼭 나옴 */
+export const PITY=[5,30],pityLeft=i=>Math.max(1,PITY[i]-S.pity[i]);
+export function rollGrade(rnd=Math.random){S.pity[0]++;S.pity[1]++;let r=rnd()*100,g=0;for(;g<3;g++){if(r<ODDS[g])break;r-=ODDS[g]}if(S.pity[1]>=PITY[1])g=3;else if(S.pity[0]>=PITY[0]&&g<1)g=1;floor=S.pity[1]>=PITY[1]?3:S.pity[0]>=PITY[0]?1:0;if(g>=1)S.pity[0]=0;if(g===3)S.pity[1]=0;return g}
+const rollBy=O=>{let r=Math.random()*100,g=0;for(;g<3;g++){if(r<O[g])break;r-=O[g]}return g};
 export const poolOf=g=>DB.players.filter(p=>GR.indexOf(p.g)===g);
 export function give(p){const g=GR.indexOf(p.g);if(S.own[p.n]){S.dp=S.dp||{};S.dp[p.n]=dpOf(p.n)+1;return {p,g,dup:SHARD[g]}}S.own[p.n]={lv:1,xp:0,g,eq:{},up:0};return {p,g,dup:0}}
-export function pull(kind,sure){let g;if(kind==='sure'){if(!S.sure||!S.sure[sure])return null;S.sure[sure]--;g=floor=sure}else{if(kind==='ticket'){if(S.tickets<1)return null;S.tickets--}else{if(S.coins<100)return null;S.coins-=100}g=rollGrade()}
-  const L=poolOf(g),p=L[Math.random()*L.length|0],r={...give(p)};r.cand=candidates(p,floor);r.at=r.cand.indexOf(p);save();return r}
+export function pull(kind,sure){let g;if(kind==='sure'){if(!S.sure||!S.sure[sure])return null;S.sure[sure]--;g=floor=sure}else if(kind==='bonus'){g=rollBy(BODDS);floor=1}else{if(kind==='ticket'){if(S.tickets<1)return null;S.tickets--}else{if(S.coins<100)return null;S.coins-=100}g=rollGrade()}
+  const L=poolOf(g),p=L[Math.random()*L.length|0],r={...give(p)};r.cand=candidates(p,floor,kind==='bonus'?BODDS:ODDS);r.at=r.cand.indexOf(p);save();return r}
 /** 함께 무대에 서는 후보 네 명. 뽑힌 선수와 똑같은 확률표로 정해서, 다섯 명 가운데 누가 뽑힐지는 모두 5분의 1 */
-function candidates(p,min){const L=[p];for(let k=0;L.length<5&&k<400;k++){let r=Math.random()*100,g=0;for(;g<3;g++){if(r<ODDS[g])break;r-=ODDS[g]}const P=poolOf(Math.max(g,min)).filter(x=>!L.includes(x));if(P.length)L.push(P[Math.random()*P.length|0])}
+function candidates(p,min,O=ODDS){const L=[p];for(let k=0;L.length<5&&k<400;k++){let r=Math.random()*100,g=0;for(;g<3;g++){if(r<O[g])break;r-=O[g]}const P=poolOf(Math.max(g,min)).filter(x=>!L.includes(x));if(P.length)L.push(P[Math.random()*P.length|0])}
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}return L}
 export function exchange(n){const g=GR.indexOf(P[n].g);if(S.set.gacha||S.own[n]||S.coins<EXCH[g])return false;S.coins-=EXCH[g];give(P[n]);save();return true}
-/** 선생님이 뽑기를 껐을 때만: 코인으로 고른 선수의 조각을 받음 */
+/** 설정에서 뽑기를 껐을 때만: 코인으로 고른 선수의 조각을 받음 */
 export function buyPs(n){if(S.set.gacha||!S.own[n]||S.coins<100)return false;S.coins-=100;addPs(n,25);save();return true}
 // ---------- 선수 조합: 같은 등급 세 명 → 한 등급 위(확률) 또는 같은 등급 한 명
 export const FZN=3,FZP=[40,30,20],FZUP=10;
@@ -222,7 +232,7 @@ export function fuse(g,L,rnd=Math.random){const ok0=fzPool(g);if(!(g>=0&&g<3)||L
 export const upCost=n=>[60,120,240][S.own[n].g];
 export function promote(n){const o=S.own[n];if(o.g>=3||psOf(n)<upCost(n))return false;addPs(n,-upCost(n));o.g++;o.up=(o.up||0)+1;save();return true}
 // ---------- 상황 카드
-// ---------- 경기 방식과 선생님 설정
+// ---------- 경기 방식과 설정
 DB.rules.push({id:'R61',cat:'경기 진행',name:'콜드게임',text:'점수 차가 정한 만큼 크게 벌어지면 남은 이닝을 하지 않고 경기를 마침. 점수는 대회나 선생님이 정함',diff:'같은 뜻의 규칙이 있음'});
 DB.ox.push(['콜드게임은 점수 차가 크게 벌어져 일찍 끝내는 경기이다.','O','정한 점수만큼 차이가 나면 남은 이닝을 하지 않고 마쳐요.','R61'],['콜드게임으로 지면 그 경기는 없던 일이 된다.','X','그때까지의 점수로 승패가 정해져요.','R61']);
 export const three=()=>S.set.rule==='three';
@@ -236,10 +246,6 @@ DB.cards.push(C3('H01','세 번째 아웃','3아웃제 경기예요. 방금 세 
 const OXX=/전원타격|잔루|마지막 타자|아웃이 3개/;
 export const oxList=()=>three()?DB.ox.filter(o=>!OXX.test(o.join())).concat([['3아웃제에서는 아웃이 세 개면 공격이 끝난다.','O','모두 치지 않았어도 공격과 수비를 바꿔요.'],['3아웃제에서 남은 주자는 다음 공격 때 이어서 시작한다.','X','3아웃제에서는 주자가 이어지지 않아요.']]):DB.ox;
 export const tutInfo=i=>i===6&&three()?['T7','세 번의 아웃','아웃 세 개로 공격과 수비가 바뀌는 때를 안다','','','3분']:DB.tut[i];
-export const pinHash=p=>(([...p].reduce((a,c)=>(a*31+c.charCodeAt(0))%60466,7))+1000).toString(36);
-/** 수업 코드: 선생님이 정한 규칙을 학생 기기에 그대로 옮김 */
-export function classCode(){const s=S.set,b=v=>v?1:0;return `r${three()?3:1}i${s.inn}g${s.games}k${b(s.gacha)}c${b(s.cards)}d${['all','miss','off'].indexOf(s.rec)}a${s.assist}n${size()}m${coldN()}`+(S.lock&&S.lock.pin?'-'+S.lock.pin:'')}
-export function applyCode(t){const m=/r([13])i([0-3])g([13])k([01])c([01])d([0-2])a([01])(?:n(6|10))?(?:m(\d{1,2}))?(?:-([a-z0-9]{2,5}))?/i.exec(String(t).trim());if(!m)return false;const old=S.set.rule;Object.assign(S.set,{rule:m[1]==='3'?'three':'all',inn:+m[2],games:+m[3],gacha:m[4]==='1',cards:m[5]==='1',rec:['all','miss','off'][+m[6]],assist:+m[7],size:m[8]?+m[8]:10,cold:m[9]?+m[9]:10});S.lock={pin:m[10]?m[10].toLowerCase():null,by:'code'};if(S.season&&S.season.mode==='reg'&&S.season.g>=S.set.games)S.season.g=S.set.games-1;save();return old!==S.set.rule?'rule':true}
 export function pickCards(k,n,filter){const w=c=>{const r=S.cards[c.id];return (c.stage==='G'+k?6:1)*(r?(r.ng>r.ok?5:.4):2)*(c.lv<=1+k/3?1:.25)};const L=DB.cards.filter(c=>fitCard(c)&&(!filter||filter(c))),out=[];while(out.length<n&&L.length){let t=0;L.forEach(c=>t+=w(c));let r=Math.random()*t,i=0;for(;i<L.length-1;i++){r-=w(L[i]);if(r<=0)break}out.push(L.splice(i,1)[0])}return out}
 export function mark(id,ok){const r=S.cards[id]||(S.cards[id]={ok:0,ng:0});ok?r.ok++:r.ng++;if(S.season){S.season.stat.cards[1]++;if(ok)S.season.stat.cards[0]++}save()}
 /** 자리, 능력치, 같은 팀·같은 등급 효과를 모두 견주어 가장 센 배치를 찾음 */
