@@ -2,11 +2,17 @@
 <html lang="ko"><head><meta charset="utf-8"><title>티볼 히어로즈</title>
 <meta name="claude:search" content="신화 속 인물들이 겨루는 야구 리그. 초등학생이 티볼 규칙을 배우는 3D 스포츠 게임. 훈련 8단계로 치기, 달리기, 수비를 익히고 열 팀과 3연전 시즌, 플레이오프, 챔피언 시리즈를 치른다. 수비 뒤 추천 수비를 보여 주고 심판 문제를 낸다. 규칙 60개를 누르면 선수들이 장면으로 보여 주고, 선생님이 전원타격제와 3아웃제를 고른다. 선수 110명 도감, 뽑기, 상점이 있는 T-ball baseball game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="preload" href="fonts/HakgyoansimBoardmarkerR.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/phone.css"></head>
+<link rel="preload" href="fonts/HakgyoansimBoardmarkerR.woff2" as="font" type="font/woff2" crossorigin><script>
+// 업데이트 뒤에 예전 파일과 새 파일이 섞이지 않게, GitHub 같은 곳에서는 파일 주소 뒤에 판 번호를 붙임. V와 J는 stamp.py가 씀
+const V='a17c61b689',J=['art','bowl','catch','chars','data','demo','detail','drag','easy','ending','enhance','eqdata','equip','face','faces','fx','gear','gearlist','glow','homer','kids','kit','kitlo','main','match','matchui','meta','nick','oppbat','palm','parks','qr','quality','recroom','rules','rundown','school','schooldata','screens','scrolldata','shift','skins','sound','stadium','stands','stat','uniform','voice','wear','weardata','yard'],Q=/github\.io$|^localhost$|^127\./.test(location.hostname)?'?v='+V:'';
+for(const c of ['style','phone'])document.write(`<link rel="stylesheet" href="css/${c}.css${Q}">`);
+{const m={three:'./lib/three.module.min.js','three/addons/':'./lib/'};if(Q)for(const j of J)m[`./js/${j}.js`]=`./js/${j}.js${Q}`;const e=document.createElement('script');e.type='importmap';e.textContent=JSON.stringify({imports:m});document.head.append(e)}
+/** 그래도 섞였으면 모든 파일을 새로 받아 다시 엶. 한 번만 */
+window.__heal=async()=>{try{if(sessionStorage.__h===V)return false;sessionStorage.__h=V}catch{return false}await Promise.allSettled(['./',...J.map(j=>`js/${j}.js`+Q),'css/style.css'+Q].map(u=>fetch(u,{cache:'reload'})));location.reload();return true};
+</script></head>
 <script>
 // 큰 화면(태블릿, 컴퓨터, 전자칠판)에서는 메뉴와 글자를 화면 비율에 맞춰 함께 키움. 3D 장면은 늘 원래 해상도
 (()=>{const f=()=>{const W=innerWidth,H=innerHeight,z=W>H*1.05?Math.min(W/1180,H/820):W<600?1:W<=820?Math.min(W/680,H/900):Math.min(W/940,H/1000),k=Math.max(1,Math.min(2.6,Math.round(z*50)/50)),s=document.documentElement;window.__z=k;s.classList.toggle('zoom',k>1);s.style.setProperty('--z',k);s.style.setProperty('--vw',W/100/k+'px');s.style.setProperty('--vh',H/100/k+'px')};f();addEventListener('resize',f)})()
 </script><body><canvas id="gl"></canvas><div id="match"></div><main id="screen"></main><div id="flash"></div>
 <div id="load"><h1 class="logo"><small>티볼</small>히어로즈</h1><p>경기장을 준비하고 있어요</p><i></i></div>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
-<script type="module">import('./js/main.js').catch(e=>{const p=document.querySelector('#load p');if(p)p.textContent='게임을 불러오지 못했어요. 새로고침해 주세요.';console.error(e)})</script></body></html>
+<script type="module">import('./js/main.js').catch(async e=>{if(await window.__heal())return;const p=document.querySelector('#load p');if(p)p.textContent='게임을 불러오지 못했어요. 새로고침해 주세요.';console.error(e)})</script></body></html>
