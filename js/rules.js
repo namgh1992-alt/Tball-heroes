@@ -51,7 +51,7 @@ export const effPow=p=>p<=GREEN[1]?p:GREEN[1]-(p-GREEN[1])*4;
 export const aimErr=p=>p>GREEN[1]?1.8+(p-GREEN[1])*.08:p>=GREEN[0]?0:1;
 export const GRV=[0,.025,.05,.08];
 /** 담장을 넘길 만한 타구가 정말 홈런이 될 확률. 파워가 가장 크고, 정확·집중, 초록 한가운데에 가까운 타이밍, 알맞은 높이, 등급이 함께 정함 */
-export const hrP=(st,g,pow,h,up=0)=>clamp(.10+(st[ST.pow]-70)*.0042+((st[ST.acc]+st[ST.foc])/2-60)*.0018+.10*Math.max(0,1-Math.abs(pow-87.5)/7.5)+.08*Math.max(0,1-Math.abs(h-.5)/.3)+.02*g+up,.06,.55);
+export const hrP=(st,g,pow,h,up=0)=>clamp(.18+(st[ST.pow]-70)*.0042+((st[ST.acc]+st[ST.foc])/2-60)*.0018+.10*Math.max(0,1-Math.abs(pow-87.5)/7.5)+.08*Math.max(0,1-Math.abs(h-.5)/.3)+.02*g+up,.10,.65);
 /** 홈런이 안 된 타구: 담장 바로 앞까지 가는 깊은 타구로 */
 export function shortOf(dir,elev,v,r=Math.random()){let k=1,l;do{k-=.01;l=flight(dir,elev,v*k)}while(l.hr&&k>.5);return flight(dir,elev,v*(k-.035*r))}
 export const gradeV=(g,pow,h)=>1+(GRV[g]||0)*(pow>=80&&pow<=95&&h>-.05&&h<.6?1:.3);
