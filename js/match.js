@@ -279,19 +279,34 @@ export class Match{
   link(q){return hands(q.st)*.8+q.st[ST.tem]*.2}   // 연계: 포구·수비반응이 좋을수록 빠르고 팀워크가 조금 도움
   /** 지금 공이 k루에 도착할 것으로 보이는 시간 */
   eta(k){let w=0;if((this.ball.mode==='path'||this.ball.mode==='loose')&&this.pr)w=Math.max(0,this.pr.h.t-this.lt)+f.gather(hands(this.pr.q.st))*(Math.hypot(this.pr.h.x,this.pr.h.z)<24?.53:.62);else if(this.ball.mode==='held')w=Math.max(0,(this.readyAt||0)-this.lt)+.15;else if(this.ball.mode==='throw'){if(this.ball.to===k)return this.ball.t1-this.lt;if(this.rd)return .55+this.ballTimeTo(k,[this.ball.p1.x,this.ball.p1.z]);const b=BASE[this.ball.to]||[0,-20];return this.ball.t1-this.lt+.65+this.ballTimeTo(k,b)}return w+this.ballTimeTo(k)}
-  /** 중계 선수가 공을 받은 순간의 판단력(0~1). 시즌이 올라갈수록 좋아지고, 연계 능력이 조금 도움 */
-  cutIQ(q){return clamp(.52+.12*((this.sn||1)-1)+(this.link(q)-50)*.0025+(this.isUs()?(this.book-.7)*.15:0),.40,.97)}
+  /** 중계 선수와 본루수의 판단력. 양 팀 모두 모든 시즌에서 가장 높게: 습관이나 눈대중 실수가 없음 */
+  cutIQ(){return 1}
   /** j루로 던졌을 때 아웃을 잡을 확률. 일찍 닿으면 주자를 사이에 가둬 런다운으로 이어짐 */
   cutP(t,T,q,j,e=0){const m=t.tr-T+e,r=t.r;if(t.force)return clamp(.5+m/.5,0,.97);if(m<.06)return clamp(.06+m*.5,0,.10);
     if(m<.34)return clamp((m-.04)*4.2,.08,.80);const at=r.back?r.d:r.d+this.vOf(r)*T;return r.b>=1&&this.canRd({...r,d:clamp(at,1.7,L14-1.7)},j,q)?(at<1.6?.52:.84):.55}
-  /** 무조건 앞 주자가 아니라, 지금 잡을 확률이 가장 높은 주자 쪽으로. 아무도 못 잡으면 뒤 주자가 더 못 가게 앞을 막음 */
-  cutPlay(q,k){if(this.scenario||this.last&&!this.three)return k;const w=Math.max(.22,f.relay(this.link(q))),J=this.cutIQ(q),L=this.log.cut||(this.log.cut={n:0,ch:0,rd:0,hold:0}),d=j=>Math.hypot(BASE[j][0]-q.x,BASE[j][1]-q.z),T=j=>w+d(j)/f.throwV(q.st[ST.thr])+Math.max(0,d(j)-f.reach(q.st[ST.thr]))*.06,C=[];L.n++;
-    if(R()<(1-J)*.45)return k;   // 습관처럼 처음 정한 곳으로
-    for(const j of [1,2,3,4]){const t=this.targetAt(j);if(t&&(this.cover[j]&&this.cover[j]!==q)){const e=(R()+R()-1)*(1-J)*1.1;C.push({j,t,p:this.cutP(t,T(j),q,j,e)+j*.012+(j===k?.03:0)})}}
-    C.sort((a,b)=>b.p-a.p);const b=C[0],us=!this.isUs();
-    if(!b||b.p<.16){const r=this.runners.filter(r=>!r.out&&!r.home&&r.to===r.b&&r.b>=1&&r.b<3).sort((a,b)=>b.b-a.b)[0];if(!r||r.b+1===k||!this.cover[r.b+1]||this.cover[r.b+1]===q||C.some(c=>c.j===k&&c.p>.06))return k;L.hold++;this.ui.toast(`앞 주자는 늦었어요. ${r.b}루 주자가 더 못 가게 ${BN[r.b+1]}${r.b+1===4?'으':''}로 던져요.`,us?'good':'warn');return r.b+1}
-    if(b.j===k)return k;L.ch++;const rd=!b.t.force&&b.p>.5;if(rd)L.rd++;
-    this.ui.toast(b.t.force?`중계 선수가 끊었어요! ${BN[b.j]}에서 잡을 확률이 더 높아요.`:rd?`중계 선수가 끊었어요! ${BN[b.t.r.b]}와 ${BN[b.j]} 사이의 주자를 몰아요!`:`중계 선수가 끊고 ${BN[b.j]}의 주자를 노려요!`,us?'good':'warn');if(us)this.ui.auto(rd?'중계 끊고 런다운':'중계 끊고 확률 높은 곳',q.q.p.n);return b.j}
+  /** 중계 선수 q가 w초 뒤에 던질 때 가장 좋은 베이스. 앞 주자를 잡을 만하면 앞 주자, 어려우면 잡을 확률이 높고 가까운 주자,
+   *  아무도 못 잡으면 뒤 주자가 더 못 가게 앞을 막음. {j,p,t,hold} */
+  cutBest(q,k,w){const d=j=>Math.hypot(BASE[j][0]-q.x,BASE[j][1]-q.z),far=j=>Math.max(0,d(j)-f.reach(q.st[ST.thr])),T=j=>w+d(j)/f.throwV(q.st[ST.thr])+far(j)*.06,ok=j=>this.cover[j]&&this.cover[j]!==q,C=[],A=this.runners.filter(r=>!r.out&&!r.home&&!r.rd),ld=A.slice().sort((a,b)=>(b.b*L14+b.d)-(a.b*L14+a.d))[0],near=j=>.10*(1-Math.min(1,d(j)/32));
+    for(const j of [1,2,3,4]){if(!ok(j))continue;const t=this.targetAt(j);if(t){const p=this.cutP(t,T(j),q,j);C.push({j,t,p,s:p+near(j)+(t.r===ld&&p>=.45&&!(this.three&&this.outs===2)?.30:0)})}
+      // 베이스를 지나쳐 멀리 나온 주자: 뒤 베이스로 던져 몰기
+      const r=A.find(r=>r.b===j&&r.b<4&&r.d>2.4&&(r.back||r.to===r.b));if(r&&!(t&&t.r===r)){const p=clamp(.10+(r.d/this.vOf(r)-T(j))*.9,0,.55);C.push({j,t:{r},p,s:p+near(j)})}}
+    const at=C.filter(c=>c.j===k).sort((a,b)=>b.p-a.p)[0];C.sort((a,b)=>b.s-a.s);const b=C.find(c=>c.p>=.10);
+    if(b)return {...b,p0:at?at.p:0};
+    const r=A.filter(r=>r.to===r.b&&r.b>=1&&r.b<3||r.to>r.b&&r.b<3&&r!==ld).sort((a,b)=>b.b-a.b).find(r=>ok(r.b+1));
+    return r&&r.b+1!==k?{j:r.b+1,t:{r},p:0,hold:1,p0:at?at.p:0}:{j:k,p:at?at.p:0,p0:at?at.p:0}}
+  /** 공을 받은 순간의 판단. 손으로 옮겨 쥐는 동안에도 recut이 계속 다시 봄 */
+  cutPlay(q,k){if(this.scenario||this.last&&!this.three)return k;const L=this.log.cut||(this.log.cut={n:0,ch:0,rd:0,hold:0,re:0,air:0});L.n++;const b=this.cutBest(q,k,Math.max(.22,f.relay(this.link(q))));this.cutB=b;return b.j}
+  /** 던지기 직전까지 주자를 보고 목표를 바꿈 */
+  recut(B){if(B.fix||!B.cut||this.scenario||this.last&&!this.three)return;const left=B.t0-this.lt,q=B.from;
+    if(left>.09){const b=this.cutBest(q,B.to,left);if(b.j!==B.to){const c=this.cutB;if(b.hold?(c&&c.p<.10):(b.p>b.p0+.10)){const d=Math.hypot(BASE[b.j][0]-q.x,BASE[b.j][1]-q.z);B.to=b.j;B.rcv=this.cover[b.j];B.p1.set(BASE[b.j][0],1,BASE[b.j][1]);B.t1=B.t0+d/f.throwV(q.st[ST.thr])+Math.max(0,d-f.reach(q.st[ST.thr]))*.06+B.pen;B.arc=.35+d*.035;this.cutB=b;this.log.cut.re++}}else if(b.t)this.cutB=b;return}
+    B.fix=1;this.backBase(B.to,q);if(B.to!==B.cut)this.cutSay(q)}
+  cutSay(q){const b=this.cutB,L=this.log.cut,us=!this.isUs();if(!b||!b.t)return;L.ch++;const r=b.t.r,to=BN[b.j]+(b.j===4?'으':'');
+    if(b.hold){L.hold++;if(this.runners.some(x=>!x.out&&!x.home&&x.b>r.b&&x.to>x.b))this.ui.toast(`앞 주자는 늦었어요. ${r.b}루 주자가 더 못 가게 ${to}로 던져요.`,us?'good':'warn');return}
+    const rd=!b.t.force&&b.p>.5;if(rd)L.rd++;this.ui.toast(`중계 선수가 끊었어요! 앞 주자 대신 ${to}로 던져 가까운 주자를 잡으려 해요!`,us?'good':'warn');if(us)this.ui.auto(rd?'중계 끊고 런다운':'중계 끊고 가까운 주자',q.q.p.n)}
+  /** 한 번에 길게 던진 공도, 앞 주자가 늦었으면 길목의 중계 선수가 끊음. 끊을지(true) */
+  airCut(B,m){const q=this.relay;if(B.seen||B.relay||B.from||B.wild||!q||q===B.thr||q===B.rcv||this.scenario||this.last&&!this.three)return false;const dx=B.p1.x-B.p0.x,dz=B.p1.z-B.p0.z,l=Math.hypot(dx,dz);if(l<24)return false;
+    const u=((q.x-B.p0.x)*dx+(q.z-B.p0.z)*dz)/(l*l),t=(this.lt-B.t0)/(B.t1-B.t0);if(t<u)return false;B.seen=1;const X=B.p0.x+dx*u,Z=B.p0.z+dz*u;if(u<.15||u>.85||Math.hypot(q.x-X,q.z-Z)>1.9||m.y>2.7)return false;
+    const c=this.targetAt(B.to),p=c?this.cutP(c,B.t1-this.lt,B.rcv||q,B.to):0;if(p>=.30)return false;const b=this.cutBest(q,B.to,Math.max(.22,f.relay(this.link(q))));return b.j!==B.to&&!b.hold&&b.p>p+.15}
   // 주자 움직임
   runnersStep(dt){
     const list=this.runners.filter(r=>!r.out&&!r.home).sort((a,b)=>(b.b*L14+b.d)-(a.b*L14+a.d));
@@ -542,13 +557,14 @@ export class Match{
     }else if(B.mode==='loose'){const t=clamp((this.lt-B.t0)/(B.T||.5),0,1);m.position.set(lerp(B.x0,B.x1,t),.06+Math.sin(t*Math.PI)*.35,lerp(B.z0,B.z1,t));if(this.lt>=this.pr.h.t)this.gather()}
     else if(B.mode==='held'||B.mode==='windup'){const h=this.holder;if(h){h.c.wpos(B.mode==='windup'&&this.lt>B.at-.16?'S_ball':'S_gloveball',m.position)}if(B.mode==='windup'&&this.lt>=B.at)this.launch()}
     else if(B.mode==='throw'){if(this.lt<B.t0&&B.from){   // 중계: 글러브로 받고, 손으로 옮겨 쥐면서 몸을 돌려 던짐
-        const q=B.from,k=clamp(1-(B.t0-this.lt)/B.w,0,1),G=q.c.wpos('S_gloveball',this._g||(this._g=new V3())),b=BASE[B.to];q.c.face2(b[0]-q.x,b[1]-q.z,Math.min(1,dt*(6+k*14)));if(k>.22&&!B.thw){B.thw=1;q.c.play('throw',{fade:.10,force:true,speed:clamp(.30/Math.max(.08,B.t0-this.lt),.8,1.9)});q.busy=.45}
+        this.recut(B);const q=B.from,k=clamp(1-(B.t0-this.lt)/B.w,0,1),G=q.c.wpos('S_gloveball',this._g||(this._g=new V3())),b=BASE[B.to];q.c.face2(b[0]-q.x,b[1]-q.z,Math.min(1,dt*(6+k*14)));if(k>.22&&!B.thw){B.thw=1;q.c.play('throw',{fade:.10,force:true,speed:clamp(.30/Math.max(.08,B.t0-this.lt),.8,1.9)});q.busy=.45}
         q.c.wpos('S_ball',B.p0);const u=clamp((k-.18)/.42,0,1),e=u*u*(3-2*u);if(!B.k0)B.k0=m.position.clone();m.position.lerpVectors(k<.14?B.k0.lerp(G,.5):G,B.p0,e);return}const RV=B.relay?this.relay:B.rcv;if(!B.wild&&RV&&Math.hypot(RV.x-B.p1.x,RV.z-B.p1.z)<1.6){const u=clamp((this.lt-B.t0)/(B.t1-B.t0),0,1);if(u>.5)B.p1.lerp(RV.c.wpos('S_gloveball',this._g||(this._g=new V3())),Math.min(1,dt*(6+(u-.5)*30)))}const t=clamp((this.lt-B.t0)/(B.t1-B.t0),0,1);m.position.lerpVectors(B.p0,B.p1,t);m.position.y+=Math.sin(t*Math.PI)*B.arc;m.rotation.x-=dt*18;
+      if(this.airCut(B,m.position)){this.relay.c.play('receive',{fade:.05,force:true});this.log.air=(this.log.air||0)+1;B.relay=true;B.p1.copy(m.position);B.t1=this.lt;if(B.rcv)B.rcv.needRecv=null;return}
       if(RV&&RV.needRecv&&this.lt>=RV.needRecv.t){const q=RV;q.c.face2(B.p0.x-q.x,B.p0.z-q.z);q.c.play(q.needRecv.cl,{fade:.08,force:true});q.busy=q.needRecv.cl!=='receive'?.62:.4;q.needRecv=null}
       if(t>=1){this.snd.catch();if(!B.wild)this.fx.catch(m.position,false);
         if(B.wild){return this.overthrow(B)}
         if(B.pen>.14&&!B.relay&&!this.isUs())this.ui.auto('빗나간 공 뻗어 잡기',B.rcv.q.p.n);
-        if(B.relay){const q=this.relay;this.box.touch(q);const ch=this.cutPlay(q,B.to);if(ch!==B.to){B.to=ch;B.rcv=this.cover[ch]&&this.cover[ch]!==q?this.cover[ch]:B.rcv}q.busy=.5;const p=m.position.clone(),d=Math.hypot(BASE[B.to][0]-q.x,BASE[B.to][1]-q.z);const L=this.link(q),w=Math.max(.22,f.relay(L)),o=Math.max(0,d-f.reach(q.st[ST.thr]));const wild=!this.scenario&&!this.noWild&&R()<f.wild(q.st[ST.tac])*.45,pen=clamp((Math.abs(R()+R()+R()-1.5)*2*f.spread(q.st[ST.tac])*Math.min(1.6,d/16)-.5)*.34,0,.5);this.ball={mode:'throw',w,p0:p,p1:new V3(BASE[B.to][0],1,BASE[B.to][1]),t0:this.lt+w,t1:this.lt+w+d/f.throwV(q.st[ST.thr])+o*.06+pen,to:B.to,from:q,thr:q,rcv:B.rcv,relay:false,wild,pen,arc:.35+d*.035};if(L>62&&!this.isUs())this.ui.auto('번개 같은 중계',q.q.p.n);this.backBase(B.to,q);return}
+        if(B.relay){const q=this.relay;B.cut0=B.to;this.box.touch(q);const ch=this.cutPlay(q,B.to);if(ch!==B.to){B.to=ch;B.rcv=this.cover[ch]&&this.cover[ch]!==q?this.cover[ch]:B.rcv}q.busy=.5;const p=m.position.clone(),d=Math.hypot(BASE[B.to][0]-q.x,BASE[B.to][1]-q.z);const L=this.link(q),w=Math.max(.22,f.relay(L)),o=Math.max(0,d-f.reach(q.st[ST.thr]));const wild=!this.scenario&&!this.noWild&&R()<f.wild(q.st[ST.tac])*.45,pen=clamp((Math.abs(R()+R()+R()-1.5)*2*f.spread(q.st[ST.tac])*Math.min(1.6,d/16)-.5)*.34,0,.5);this.ball={mode:'throw',w,p0:p,p1:new V3(BASE[B.to][0],1,BASE[B.to][1]),t0:this.lt+w,t1:this.lt+w+d/f.throwV(q.st[ST.thr])+o*.06+pen,to:B.to,from:q,thr:q,rcv:B.rcv,relay:false,wild,pen,arc:.35+d*.035,cut:B.cut0||B.to};if(L>62&&!this.isUs())this.ui.auto('번개 같은 중계',q.q.p.n);if(this.scenario||this.last&&!this.three)this.backBase(B.to,q);return}
         this.arrive(B.to,B.rcv)}}
     else if(B.mode==='rd'){const t=clamp((this.lt-B.t0)/(B.t1-B.t0),0,1);B.p1.copy(B.rcv.c.wpos('S_gloveball',this._g||(this._g=new V3())));m.position.lerpVectors(B.p0,B.p1,t);m.position.y+=Math.sin(t*Math.PI)*B.arc;m.rotation.x-=dt*18}
     else if(B.mode==='wild'){const t=(this.lt-B.t0);m.position.set(B.x+B.vx*t,Math.max(.06,1-t*1.8),B.z+B.vz*t)}

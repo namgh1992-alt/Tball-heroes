@@ -179,7 +179,7 @@ export function liveText(L){const s=L.snap,t=a=>a.reduce((x,y)=>x+(y||0),0);retu
 export function record(us,them,win){ // win 0=우리,1=상대,-1=비김
   const se=S.season,k=curOpp(),ev=[];se.log[k+(se.mode==='reg'?'':se.mode)]=(se.log[k+(se.mode==='reg'?'':se.mode)]||[]).concat([[us,them,win]]);
   if(se.mode==='reg'){const st=se.st;st[0].rs+=us;st[0].ra+=them;st[k].rs+=them;st[k].ra+=us;if(win===0){st[0].w++;st[k].l++}else if(win===1){st[k].w++;st[0].l++}else{st[0].t++;st[k].t++}
-    se.g++;if(se.g>=S.set.games){const L=se.log[k],w=L.filter(x=>x[2]===0).length,l=L.filter(x=>x[2]===1).length;if(w>l){S.coins+=150;ev.push('series')}simRound(se.rd);se.rd++;se.g=0;skipBye();if(se.mode!=='reg')ev.push('regend')}}
+    se.g++;if(se.g>=S.set.games){const L=se.log[k],w=L.filter(x=>x[2]===0).length,l=L.filter(x=>x[2]===1).length;if(w>l){S.coins+=gameC(SERC);ev.push('series')}simRound(se.rd);se.rd++;se.g=0;skipBye();if(se.mode!=='reg')ev.push('regend')}}
   else{const q=se.post,md=se.mode,B=q.B[md];if(win===-1)win=upper(k)?0:1;const mine=B.a===0?'x':'y',his=mine==='x'?'y':'x';win===0?B[mine]++:B[his]++;q.w=B[mine];q.l=B[his];se.g++;const need=POST[md].n;
     if(q.w>=need||q.l>=need){const won=q.w>=need;B.win=won?0:k;if(won&&md!=='hs'){nextPost(md==='wc'?'po':'hs');ev.push('up')}else{if(md==='wc'){simPost('po',k);simPost('hs',q.B.po.win)}else if(md==='po')simPost('hs',k);q.champ=q.B.hs.win;endSeason(won?0:md==='hs'?1:md==='po'?2:3);ev.push('end')}}}
   save();return ev}
@@ -235,7 +235,10 @@ function archive(){const se=S.season;if(!se||!se.rec||!se.rec.g.length)return;S.
 export function career(){const o={};const put=(n,a)=>o[n]=addTo(o[n]||zero(),a);(S.arch||[]).forEach(s=>{if(!S.season||s.no!==S.season.no)for(const n in s.p)put(n,s.p[n])});const P=recs().p;for(const k in P)if(k.startsWith('0|'))put(k.slice(2),P[k]);return o}
 // ---------- 성장과 보상
 export function gainXp(n,v){const o=S.own[n];let up=0;o.xp+=v;const mx=lmax(n);while(o.lv<mx&&o.xp>=xpNeed(o.lv)){o.xp-=xpNeed(o.lv);o.lv++;up++}if(o.lv>=mx)o.xp=0;return up}
-export function matchReward(win,log,cards){const c=(win===0?120:win===-1?95:70)+log.rec[0]*5+cards[0]*10,t=win===0?1:0;S.coins+=c;S.wins=(S.wins||0)+t;let tk=0;if(t&&S.wins%3===0){S.tickets++;tk=1}const ups=[];for(const l of S.line){const u=gainXp(l.n,130+(win===0?60:0)+log.rec[0]*4);if(u)ups.push([l.n,S.own[l.n].lv])}save();return {c,tk,ups}}
+/** 경기 보상도 시즌이 올라갈수록 커짐: 1시즌 1배, 시즌마다 0.2배씩, 11시즌부터 3배 */
+export const gameC=(v,no=S.season?S.season.no:1)=>Math.round(v*rate(no)/5)*5;
+export const WINC=[120,70,95],SERC=150;
+export function matchReward(win,log,cards){const c=gameC((win===0?WINC[0]:win===-1?WINC[2]:WINC[1])+log.rec[0]*5+cards[0]*10),t=win===0?1:0;S.coins+=c;S.wins=(S.wins||0)+t;let tk=0;if(t&&S.wins%3===0){S.tickets++;tk=1}const ups=[];for(const l of S.line){const u=gainXp(l.n,130+(win===0?60:0)+log.rec[0]*4);if(u)ups.push([l.n,S.own[l.n].lv])}save();return {c,tk,ups}}
 // ---------- 접속 보너스: 들어온 날만 세는 누적 7일. 쉬어도 이어지고, 7일차를 받으면 다음 날 1일차부터 다시
 export const BONUS=[['c',100],['p',25],['c',150],['p',40],['c',200],['i',1],['g',1]],BODDS=[0,60,35,5];
 export const today=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
