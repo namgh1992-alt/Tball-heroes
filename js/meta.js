@@ -18,10 +18,10 @@ export const COLORS=[['남색·노랑','#20296A','#F2C14E'],['빨강·하양','#
 /** 모이는 단계. 많이 모일수록 큰 효과로 바뀜: 10명 > 7명 > 5명 > 3명. 6인제에서는 여섯 명이 다 모이면 7명 효과 */
 export const STEP=[3,5,7,10],stepsOf=N=>N===6?[3,5,6]:STEP;
 export const stepOf=(n,N=10)=>{let k=0;stepsOf(N).forEach((s,i)=>{if(n>=s)k=i+1});return k};
-/** 같은 신화 팀 효과: 모든 능력이 고르게 오르고 팀 특성 두 가지는 더 오름. 능력 열 가지에 오르는 값의 합은 어느 팀이든 13, 34, 56, 88.
- *  같은 단계의 같은 등급 보너스(레전드 10, 30, 50, 80)보다 언제나 조금 큼 */
-const TV=[[3,2,1],[6,4,3],[9,7,5],[13,11,8]],
-  OLY=['파워 +2, 정확 +2, 포구 +2, 나머지 능력 +1','파워 +4, 정확 +4, 포구 +4, 팀워크 +4, 나머지 능력 +3','파워 +7, 정확 +7, 포구 +7, 나머지 능력 +5','파워 +10, 정확 +10, 포구 +10, 팀워크 +10, 나머지 능력 +8'];
+/** 같은 신화 팀 효과: 모든 능력이 고르게 오르고 팀 특성 두 가지는 더 오름. 능력 열 가지에 오르는 값의 합은 어느 팀이든 28, 46, 72, 105.
+ *  같은 단계의 같은 등급 보너스(레전드 25, 40, 65, 95)보다 언제나 조금 크고, 나눠 모은 것(3+3+3, 5+5, 7+3)보다 한 팀 10명이 더 큼 */
+const TV=[[7,5,2],[8,6,4],[13,11,6],[18,15,9]],
+  OLY=['파워 +4, 정확 +4, 포구 +4, 팀워크 +4, 나머지 능력 +2','파워 +6, 정확 +6, 포구 +6, 나머지 능력 +4','파워 +9, 정확 +9, 포구 +9, 팀워크 +9, 나머지 능력 +6','파워 +14, 정확 +14, 포구 +14, 나머지 능력 +9'];
 const TRAIT={'아사달 루미너스':['팀워크','집중'],'칼레발라 포레스트':['집중','팀워크'],'타라 클로버즈':['정확','파워'],'나일 팔콘스':['포구','스피드'],'다카마 템페스트':['스피드','주루센스'],'치첸 재규어즈':['수비반응','송구속도'],'부얀 블레이즈':['송구속도','송구정확'],'우루크 포트리스':['포구','수비반응'],'발할라 스톰':['파워','스피드'],'곤륜 오라클즈':['주루센스','집중']};
 const fxT=(t,m,s,r)=>TRAIT[t]?`${TRAIT[t][0]} +${m}, ${TRAIT[t][1]} +${s}, 나머지 능력 +${r}`:null;
 const parse=t=>{const o=Array(10).fill(0),L=[...t.matchAll(/(나머지 능력|[가-힣]+) \+(\d+)/g)],r=L.find(m=>m[1]==='나머지 능력');if(r)o.fill(+r[2]);for(const m of L){const i=STN.indexOf(m[1]);if(i>=0)o[i]=+m[2]}return o};
@@ -39,7 +39,7 @@ export function starter(b){const T=DB.teams[b].name,C=DB.players.filter(p=>p.g==
 const rookie=n=>({lv:1,xp:0,g:GR.indexOf(P[n].g),eq:{},up:0});
 export function fresh(){const L=starter(0),own={};L.forEach(l=>own[l.n]=rookie(l.n));
   return {v:2,nick:'우리 반',coins:300,tickets:1,ps:{},dp:{},fz:[0,0,0],own,line:L,eq:{},items:{'주먹밥':1,'돋보기 렌즈':1},deco:{},on:{},uni:[DB.teams[0].a,DB.teams[0].b],tut:{},cards:{},rec:[0,0],pity:[0,0],pulls:{},ga:[],hist:[],season:null,
-   set:{rule:'all',size:10,cold:10,bgm:true,ump:true,inn:0,games:3,gacha:true,rec:'all',sound:true,voice:false,cards:true,assist:0,low:false,q:'auto',cine:true,home:'art'}}}
+   set:{rule:'all',size:10,cold:10,bgm:true,ump:true,inn:0,games:3,gacha:true,rec:'all',sound:true,voice:false,cards:true,assist:0,low:false,q:'auto',cine:true,full:true,home:'art'}}}
 /** 예전 기록 맞추기: 아사달 선수의 새 등급을 반영하고, 이미 하던 사람은 팀 만들기와 훈련을 건너뜀 */
 function norm(o,f){const r=Object.assign(f,o,{set:{...f.set,...(o.set||{})}});delete r.lock;if((o.v||1)<2&&o.own){r.v=2;r.base=0;if(o.season||Object.keys(o.tut||{}).length>=8)r.tutDone=1;
     for(const n in r.own){const p=P[n];if(!p||p.team!==DB.teams[0].name)continue;const g=GR.indexOf(p.g),k=r.own[n].up||0,t=g+k;r.own[n].g=Math.min(3,t);if(t>3){r.own[n].up=3-g;r.shards=(r.shards||0)+240*(t-3)}}}
@@ -77,9 +77,20 @@ export const us=()=>DB.teams[base()];
 export const opp=k=>tm(k)===k?DB.opp[k-1]:{...DB.opp[k-1],name:DB.teams[0].name,feat:'서로 믿고 끝까지 함께 뛰는 팀',how:'짧은 안타를 이어 치고 서로 뒤를 잘 받쳐 줌'};
 export const colors=()=>[['우리 팀 색',us().a,us().b],...COLORS.slice(1)];
 export const canBase=()=>!S.season||S.season.mode==='end';
-export function makeTeam(b,L){S.base=b;S.own={};L.forEach(l=>S.own[l.n]=rookie(l.n));S.line=L.map(l=>({...l}));S.uni=[us().a,us().b];delete S.home;autoLine();save()}
+export function makeTeam(b,L){S.base=b;S.own={};L.forEach(l=>S.own[l.n]=rookie(l.n));S.line=L.map(l=>({...l}));S.uni=[us().a,us().b];delete S.home;delete S.decks;S.dk=0;autoLine();save()}
 export function changeBase(b){const o=us(),same=S.uni[0]===o.a&&S.uni[1]===o.b;S.base=b;if(same)S.uni=[us().a,us().b];delete S.home;let k=0;DB.players.filter(p=>p.team===us().name&&p.g==='일반'&&!S.own[p.n]).forEach(p=>{S.own[p.n]=rookie(p.n);k++});save();return k}
 export const tutOver=()=>!!S.tutDone||!!S.season||Object.keys(S.tut).length>=8;
+/** 배치 덱 세 개. 지금 쓰는 덱은 늘 S.line이고, 나머지는 S.decks에 보관 */
+export const DKN=3,dkNow=()=>S.dk||0;
+const okDk=L=>Array.isArray(L)&&L.length===S.line.length&&L.every(l=>S.own[l.n]);
+export const deckOf=i=>i===dkNow()?S.line:okDk((S.decks||[])[i])?S.decks[i]:null;
+export const deckN=()=>[...Array(DKN).keys()].filter(i=>deckOf(i)).length;
+/** 덱 바꾸기. 비어 있으면 지금 배치를 복사해서 새로 만듦(true) */
+export function useDeck(i){if(i===dkNow()||!(i>=0&&i<DKN))return false;const L=deckOf(i),c=q=>q.map(l=>({...l}));S.decks=S.decks||[];S.decks[dkNow()]=c(S.line);S.line=c(L||S.line);S.decks[i]=null;S.dk=i;save();return !L}
+export function dropDeck(){if(deckN()<2)return false;const d=dkNow(),j=[...Array(DKN).keys()].find(i=>i!==d&&deckOf(i));S.line=deckOf(j);S.decks[j]=null;S.decks[d]=null;S.dk=j;save();return true}
+export function deckPower(i){const L=deckOf(i);if(!L)return 0;const o=S.line;S.line=L;try{return ourPower()}finally{S.line=o}}
+/** 이 선수가 들어 있는 다른 덱 번호들 */
+export const inDecks=n=>[...Array(DKN).keys()].filter(i=>i!==dkNow()&&(deckOf(i)||[]).some(l=>l.n===n));
 export function place(n,i){const j=S.line.findIndex(l=>l.n===n);if(i===j)return false;if(j>=0)[S.line[i].n,S.line[j].n]=[S.line[j].n,S.line[i].n];else S.line[i].n=n;save();return true}
 export const xpNeed=l=>60+l*20;
 export const grOf=n=>S.own[n]?S.own[n].g:GR.indexOf(P[n].g);
@@ -112,7 +123,7 @@ export const coldN=()=>+S.set.cold||0;
 export const lineOf=(n=size())=>S.line.filter(l=>n===10||POS6.includes(l.pos));
 export function synergy(line=lineOf()){const c={},N=line.length;line.forEach(l=>{const t=P[l.n].team;c[t]=(c[t]||0)+1});return teamFx.map(t=>{const n=c[t.name]||0;return {...t,n,N,k:stepOf(n,N)}}).filter(t=>t.n>0).sort((a,b)=>b.n-a.n)}
 /** 같은 등급끼리 모이면 받는 보너스(3, 5, 7, 10명). 동, 은, 금, 플래티넘, 전원 레전드는 다이아. 같은 팀 효과보다 조금 작음 */
-export const GB=[[1,2,3,4],[1,2,3,5],[1,2,4,6],[1,3,5,8]],TN=['','동','은','금','플래티넘','다이아'];
+export const GB=[[1,2,3,4],[1.5,2.5,4,5.5],[2,3,5,7],[2.5,4,6.5,9.5]],TN=['','동','은','금','플래티넘','다이아'];
 export function gradeFx(line=lineOf()){const N=line.length,T=stepsOf(N),c=[0,0,0,0];line.forEach(l=>c[grOf(l.n)]++);return c.map((n,g)=>{const k=stepOf(n,N);return {g,n,N,k,t:n===N&&g===3?5:k,v:k?GB[g][k-1]:0,T}})}
 export const allLegend=(n=size())=>gradeFx(lineOf(n))[3].t===5;
 export const gradeUp=(line=lineOf())=>gradeFx(line).reduce((a,x)=>a+x.v,0);
@@ -258,7 +269,7 @@ export const fzRate=g=>Math.min(100,FZP[g]+FZUP*((S.fz||[])[g]||0));
 /** 조합에 쓸 수 있는 선수: 보관 중인 겹친 선수(이름*번호)와 주전이 아닌 같은 등급 */
 export const fzName=k=>k.split('*')[0];
 export const fzPool=g=>[...Object.keys(S.dp||{}).filter(n=>GR.indexOf(P[n].g)===g).flatMap(n=>Array.from({length:dpOf(n)},(_,i)=>n+'*'+i)),...fzOwn(g)];
-const fzOwn=g=>Object.keys(S.own).filter(n=>grOf(n)===g&&!S.line.some(l=>l.n===n)).sort((a,b)=>avg(statOf(a))-avg(statOf(b)));
+const fzOwn=g=>Object.keys(S.own).filter(n=>grOf(n)===g&&!S.line.some(l=>l.n===n)&&!inDecks(n).length).sort((a,b)=>avg(statOf(a))-avg(statOf(b)));
 export function fuse(g,L,rnd=Math.random){const ok0=fzPool(g);if(!(g>=0&&g<3)||L.length!==FZN||new Set(L).size!==FZN||L.some(n=>!ok0.includes(n)))return null;const rate=fzRate(g),ok=rnd()*100<rate;S.fz=S.fz||[0,0,0];S.fz[g]=ok?0:S.fz[g]+1;
   for(const k of L)if(k.includes('*')){const n=fzName(k);S.dp[n]--;if(!S.dp[n])delete S.dp[n]}
   for(const n of L)if(!n.includes('*')){const e=enOf(n);if(e.sh)addPs(n,e.sh);delete S.own[n];if(dpOf(n)){S.own[n]=rookie(n);S.dp[n]--;if(!S.dp[n])delete S.dp[n]}}

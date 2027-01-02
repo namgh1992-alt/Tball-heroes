@@ -3,7 +3,7 @@ import {teeModel} from './yard.js';
 import * as THREE from 'three';
 import {Character,propGeo,propMesh,charMat,clipLen} from './chars.js';
 import {D,BASE,wallR} from './stadium.js';
-import {ST,f,clamp,POS10,POS6,flight,fairFoul,intercept,attempt,attemptG,catchP,TIMING,gradeV,hrP,shortOf,effPow,aimErr,GREEN,hands,MOVE,recommend,stateName,RUNK,REACT} from './rules.js';
+import {ST,f,clamp,POS10,POS6,flight,fairFoul,intercept,attempt,attemptG,attemptGap,attemptL,QRE,catchP,TIMING,gradeV,hrP,shortOf,effPow,aimErr,GREEN,hands,MOVE,recommend,stateName,RUNK,REACT} from './rules.js';
 import {Box} from './stat.js'; import {CV,HARD,chooseCatch,settle} from './catch.js';
 import {shiftAt,oppShift,tend,tendText,shiftName,gap,legal,CHANCE} from './shift.js';
 import {oppHit,press} from './oppbat.js';
@@ -194,11 +194,15 @@ export class Match{
     if(!this.isUs()&&!this.scenario&&!early&&!hr&&!gd){const h0=L[0].h,hard=h0.air&&(h0.kind==='slide'||h0.kind==='jump');
       if((!h0.air||hard)&&this.fl.land>0){let b=null;for(const q of this.F){const t=attempt(this.fl,q.x,q.z,q.st,this.ed);if(t&&(!b||t.diff<b.diff))b={...t,q}}
         if(b&&b.t>=.72){const G=this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,1)})).sort((x,y)=>x.h.t-y.h.t);L[0].q.role='idle';const own=G.find(x=>x.q===b.q);if(own.h.t<=G[0].h.t+.12)G.sort((x,y)=>(y===own)-(x===own));this.chain=G;this.setPrimary(0);b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}}
+    // 라인드라이브: 낮고 빠르게 날아오는 공에 내야수가 몸을 던짐. 실패하면 원래 잡으려던 선수가 이어서 쫓아감
+    if(!this.isUs()&&!this.scenario&&!early&&!hr&&!gd&&!(this.att&&this.att.t>.62&&this.att.diff<.35)&&this.fl.land>0){const c0=L[0],ok0=c0.h.air&&!['slide','jump'].includes(c0.h.kind)&&Math.hypot(c0.h.x,c0.h.z)<24;let b=null;
+      if(!ok0)for(const q of this.F){if(Math.hypot(q.x,q.z)>25)continue;const t=attemptL(this.fl,q.x,q.z,q.st,this.ed);if(t&&t.t>=.48&&(!b||t.diff<b.diff))b={...t,q}}
+      if(b&&!(this.att&&this.att.diff<=b.diff)){L[0].q.role='idle';if(this.pr)this.pr.q.role='idle';const air=c0.h.air&&c0.q!==b.q&&Math.hypot(c0.h.x,c0.h.z)>=24;this.chain=air?L.filter(x=>x.q!==b.q):this.F.map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,1)})).sort((x,y)=>x.h.t-y.h.t);this.setPrimary(0);b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}
     // 빠르게 빠져나가는 땅볼: 내야수가 몸을 날려 볼 수 있음
     if(!this.isUs()&&!this.scenario&&!early&&!hr&&!gd&&!this.att&&this.pr&&!this.pr.h.air){const h0=this.pr.h,R0=Math.hypot(h0.x,h0.z);let b=null;
-      if(R0>21){for(const q of this.F){if(Math.hypot(q.x,q.z)>25)continue;const t=attemptG(this.fl,q.x,q.z,q.st,this.ed);if(t&&t.t<h0.t+.01&&(!b||t.diff<b.diff))b={...t,q}}}
-      else if(h0.kind==='slide'||h0.d>1.8&&h0.m<.22&&h0.spd>8&&R()<.7)b={i:h0.i,t:h0.t,kind:'slide',diff:clamp(.28+(h0.d-1.8)*.10+(h0.spd-9)*.03-h0.m*.8,.15,.8),x:h0.x,y:h0.y,z:h0.z,d:h0.d,gnd:1,q:this.pr.q};
-      if(b&&b.t>=.85&&Math.abs(b.x)<-b.z-.3){if(b.q===this.pr.q){const G=this.F.filter(q=>q!==b.q).map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,Math.max(b.i+3,2))})).sort((x,y)=>x.h.t-y.h.t);this.chain=G;this.pr.q.role='idle';this.setPrimary(0)}b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}
+      if(R0>21){for(const q of this.F){if(Math.hypot(q.x,q.z)>25)continue;for(const t of [attemptGap(this.fl,q.x,q.z,q.st,this.ed),attemptG(this.fl,q.x,q.z,q.st,this.ed)])if(t&&t.t<h0.t+.01&&t.t>=(t.quick?.56:.85)&&(!b||t.diff<b.diff-(b.gap&&!t.gap?.12:0)))b={...t,q}}}
+      else if(h0.kind==='slide'||h0.d>1.8&&h0.m<.22&&h0.spd>8&&R()<.7)b={i:h0.i,t:h0.t,kind:'slide',diff:clamp(.28+(h0.d-1.8)*.10+(h0.spd-9)*.03-h0.m*.8,.15,.8),x:h0.x,y:h0.y,z:h0.z,d:h0.d,gnd:1,...(h0.d>2.1&&h0.spd>9.5&&!/익수|견수/.test(this.pr.q.pos)?{gap:1,quick:1}:{}),q:this.pr.q};
+      if(b&&b.t>=(b.quick?.56:.85)&&Math.abs(b.x)<-b.z-.3){if(b.q===this.pr.q){const G=this.F.filter(q=>q!==b.q).map(q=>({q,h:intercept(this.fl,q.x,q.z,q.st,this.ed,Math.max(b.i+3,2))})).sort((x,y)=>x.h.t-y.h.t);this.chain=G;this.pr.q.role='idle';this.setPrimary(0)}b.p=catchP(b.q.st,b.diff)*(1-this.dzU*.25);this.att=b;this.box.pb.att=b.q}}
     this.ff=fairFoul(this.fl,this.pr&&!hr?this.pr.h.i:1e9);
     if(hr||gd){this.pr=null}
     const h=this.pr&&this.pr.h;this.willFly=!!(h&&h.air)||!!this.att&&!this.att.gnd;
@@ -218,6 +222,7 @@ export class Match{
     this.assign();if(hr||gd)this.chaseWall();this.keepDive();
     if(this.isUs()){this.ui.running(this,true)}else{this.ui.defend(this,'ask')}
     if(this.isUs()&&!this.fast)this.camPend=.24;else this.camLive();
+    this.camQ=0;if(this.att&&this.att.quick&&!this.fast&&!this.isUs()){const a=this.att;this.camQ=1;this.camTo([a.x*.45,6.6,Math.min(-1,a.z*.35)+5.5],[a.x*.86,.4,a.z*.92],38,4.2)}
     if(this.stadium.crowd)this.stadium.crowd.hype=Math.min(1,.35+(maxY>5?.4:0));
   }
   /** 몸을 날리기 알맞은 때까지 남은 시간(초). 단추의 원이 이때 딱 맞게 줄어듦 */
@@ -225,10 +230,12 @@ export class Match{
   chaseWall(){const P=this.fl.P,e=P[Math.max(0,P.length-50)],t=Math.atan2(e[0],-e[2]),w=wallR(clamp(t,-Math.PI/4,Math.PI/4));this.hc=this.F.filter(q=>/익수|견수/.test(q.pos)).sort((a,b)=>Math.hypot(a.x-e[0],a.z-e[2])-Math.hypot(b.x-e[0],b.z-e[2])).slice(0,2);
     this.hc.forEach((q,i)=>{const s=q.x<e[0]?-1:1,a=t+(i?s*.085:0),r=w-(i?2.6:.85);q.role='hr';q.hrT=[Math.sin(a)*r,-Math.cos(a)*r];q.sad=0})}
   attLeft(){const a=this.att;return a&&!a.used&&this.phase==='live'&&this.ball.mode==='path'?a.t-.24-this.lt:null}
+  /** 눈 깜짝할 사이에 오는 타구는 누를 때까지 천천히 보여 줌 */
+  attSlow(){const a=this.att;return !!(a&&a.quick&&!this.fast&&!this.isUs()&&this.phase==='live'&&this.ball.mode==='path'&&this.lt<a.t+(a.used?.12:-.02))}
   /** 학생이 잡기 단추(스페이스)를 누름 */
   tryCatch(){const l=this.attLeft();if(l===null||l>.75)return false;const a=this.att;a.used=true;a.e=-l;const T=TIMING.findIndex(t=>Math.abs(l)<=t[0]);a.tm=T;let p=catchP(a.q.st,a.diff);p=T===0?Math.max(.94,p):T===1?p*.72:p*.22;if(this.has(a.q.q,'튼튼 글러브'))p=Math.min(.97,p+.05);
     const late=this.lt>a.t-.05;if(late)p*=.4;a.ok=R()<p;const i=late?Math.min(this.fl.P.length-1,(this.lt*60|0)+3):a.i,q=this.fl.P[i],c=a.q;
-    this.pr={q:c,h:{i,t:Math.max(i/60,this.lt+.05),kind:a.kind,m:0,air:i<this.fl.land||this.fl.land<0,x:q[0],y:q[1],z:q[2],d:Math.hypot(q[0]-c.x,q[2]-c.z),spd:9}};this.pr.att=a;if(late)a.ok=false;if(a.gnd||c.role!=='ball'){c.role='ball';this.assign()}if(a.gnd){if(a.ok)this.ff={i,fair:true,why:'touch'}}else this.isFly=true;this.snd.whoosh();this.ui.act&&this.ui.act(this,'tried',a);return true}
+    this.pr={q:c,h:{i,t:Math.max(i/60,this.lt+.05),kind:a.kind,m:0,air:i<this.fl.land||this.fl.land<0,x:q[0],y:q[1],z:q[2],d:Math.hypot(q[0]-c.x,q[2]-c.z),spd:9,ln:a.ln,gap:a.gap}};this.pr.att=a;if(late)a.ok=false;if(a.gnd||c.role!=='ball'){c.role='ball';this.assign()}if(a.gnd){if(a.ok)this.ff={i,fair:true,why:'touch'}}else this.isFly=true;this.snd.whoosh();this.ui.act&&this.ui.act(this,'tried',a);return true}
   /** 몸을 날리지 않은 공이 땅에 떨어짐: 주자들이 다시 뜀 */
   attDrop(){this.isFly=this.willFly=false;for(const r of this.runners)if(!r.out&&!r.home){if(r.forced)r.to=r.b+1;r.tag=false}this.reRun()}
   /** 도전 단추가 뜬 선수가 공 담당이 아니면, 단추가 끝날 때까지 몸을 날릴 자리로 감 */
@@ -362,7 +369,7 @@ export class Match{
         else if(q.role==='ball'&&this.pr&&q===this.pr.q){const A=this.att&&!this.att.gnd&&!this.att.used&&this.lt<this.att.t?this.att:null;
           if(!A&&!this.pr.miss&&this.pr.v===undefined&&this.pr.h.kind!=='loose'){const h0=this.pr.h,l0=h0.t-this.lt,far=h0.kind==='jump'&&this.pr.wp===null&&!q.bk;if(l0<(far?1.0:h0.kind==='slide'?.55:.62)){const c=chooseCatch(h0,q.x,q.z,this.incoming(h0),l0,!!this.pr.wp||q.bk,this.pr.chase);if(c||l0<.5)this.pr.v=c;if(c)this.pr.h=settle(h0,this.fl.P,this.fl.land,c.gy)}}
           const V=!A&&this.pr.v||null,h=A?{...this.pr.h,kind:'wait',air:false,x:A.x,z:A.z,t:A.t}:this.pr.h,left=h.t-this.lt;tx=h.x;tz=h.z;const d=Math.hypot(tx-q.x,tz-q.z);const l=Math.hypot(h.x,h.z)||1;const off=h.kind==='slide'?.95:h.kind==='wait'?1.15:.38;const ux=(q.x-tx)/(d||1),uz=(q.z-tz)/(d||1);if(V){tx+=V.ox;tz+=V.oz}else if(d>.01){tx+=ux*off;tz+=uz*off}
-          const re=REACT+this.ed-q.st[ST.rea]*.004;if(this.lt<re*.8)v=0;else{const dd=Math.hypot(tx-q.x,tz-q.z);const deepBack=!V&&!this.pr.chase&&dd>1.4&&((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l>3;v=left>.02?deepBack?v*1.05:clamp(dd/left*1.06,0,v*(V&&this.pr.anim&&HARD.has(V.c)?1.9:1.35)):v*1.6}
+          const re=this.att&&this.att.quick&&this.att.q===q?QRE(q.st):REACT+this.ed-q.st[ST.rea]*.004;if(this.lt<re*.8)v=0;else{const dd=Math.hypot(tx-q.x,tz-q.z);const deepBack=!V&&!this.pr.chase&&dd>1.4&&((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l>3;v=left>.02?deepBack?v*1.05:clamp(dd/left*1.06,0,v*(V&&this.pr.anim&&HARD.has(V.c)?1.9:1.35)):v*1.6}
           // 뒤로 넘어가는 공: 앞쪽에 먼저 가 있다가, 공을 보며 뒷걸음질
           if(!V&&h.air&&h.kind!=='slide'&&this.pr.chase===undefined&&left<2.6){const l2=Math.hypot(h.x,h.z)||1,o=((h.x-q.x)*h.x+(h.z-q.z)*h.z)/l2;this.pr.chase=h.kind!=='over'&&!A&&o>2.0&&o>d*.6&&d/Math.max(.3,left)>1.7&&R()<.72;if(this.pr.chase)this.pr.wp=null}
           if(!V&&!this.pr.chase&&h.air&&(h.kind==='jump'||h.kind==='fly')){const l2=Math.hypot(h.x,h.z)||1,ox=h.x/l2,oz=h.z/l2,rx=h.x-q.x,rz=h.z-q.z,o=rx*ox+rz*oz,e=Math.hypot(rx,rz),J=h.kind==='jump';
@@ -376,7 +383,7 @@ export class Match{
           else if(this.isFly&&left>.4&&Math.hypot(tx-q.x,tz-q.z)<.3&&!q.called&&left<1.6){q.called=true;q.c.play(left>.8?'call':'look_up',{fade:.15,force:true});this.ui.tag('내 공!',{q:{c:q.c}})}
         }
         else if(q.role==='hr'){[tx,tz]=q.hrT;v*=1.12;if(this.lt<REACT)v=0;if(this.awarding){if(!q.sad){q.sad=1;q.hs=this.lt+(q===this.hc[0]?.12:.40)}if(this.lt<q.hs)v*=.45;else{tx=q.x;tz=q.z;if(q.sad===1){q.sad=2;const b=this.fl.P[this.fl.P.length-1];q.c.face2(b[0]-q.x,b[2]-q.z);q.c.play('oh_no',{force:true,at:0,fade:.16});q.c.express('sad',3.2);q.busy=2.7}else if(this.lt>q.hs+.8)q.c.face2(-q.x,-q.z,Math.min(1,dt*5))}}}
-        else if(q.role==='dive'){const a=this.att;if(!a||a.used||this.lt>a.t+.05||this.ball.mode!=='path'){q.role=a&&a.role0||'back';if(q.role==='idle')q.role='back'}else{const d=Math.hypot(a.x-q.x,a.z-q.z)||1,re=REACT+this.ed-q.st[ST.rea]*.004;tx=a.x+(q.x-a.x)/d*1.0;tz=a.z+(q.z-a.z)/d*1.0;v=this.lt<re*.8?0:clamp(Math.hypot(tx-q.x,tz-q.z)/Math.max(.05,a.t-.2-this.lt),0,v*1.2)}}
+        else if(q.role==='dive'){const a=this.att;if(!a||a.used||this.lt>a.t+.05||this.ball.mode!=='path'){q.role=a&&a.role0||'back';if(q.role==='idle')q.role='back'}else{const d=Math.hypot(a.x-q.x,a.z-q.z)||1,re=a.quick?QRE(q.st):REACT+this.ed-q.st[ST.rea]*.004;tx=a.x+(q.x-a.x)/d*1.0;tz=a.z+(q.z-a.z)/d*1.0;v=this.lt<re*.8?0:clamp(Math.hypot(tx-q.x,tz-q.z)/Math.max(.05,a.t-.2-this.lt),0,v*1.2)}}
         else if(q.role==='cover'){const b=BASE[q.base];const k=q.base===1?[.15,-.25]:q.base===4?[.05,-.35]:q.base===2?[0,-.32]:[-.15,-.25];tx=b[0]+k[0];tz=b[1]+k[1];if(this.lt<.35)v=0}
         else if(q.role==='back'||q.role==='relay'||q.role==='sup'){if(q.bx!==undefined){tx=q.bx;tz=q.bz;if(q.role==='back'&&!q.fast)v*=.8}if(this.lt<.4)v=0}
       }else v*=this.phase==='aim'?1.25:.95;
@@ -396,7 +403,7 @@ export class Match{
   /** 공이 날아오는 쪽(야수가 볼 방향) */
   incoming(h){const P=this.fl.P,i=Math.min(P.length-1,h.i|0),a=P[Math.max(0,i-14)],b=P[i],x=a[0]-b[0],z=a[2]-b[2],l=Math.hypot(x,z);return l>.05?[x/l,z/l]:[-h.x,-h.z]}
   gather(){ // 공 잡는 순간
-    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ed*.12+this.dzU*.07+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
+    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ed*.12+this.dzU*.07+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${at.ln?'라인드라이브를 낚아챘어요! '+(V?V[8]:'점프 캐치'):at.gap?'빠지는 공 슬라이딩 캐치':V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
     if(this.has(q.q,'튼튼 글러브')&&(h.spd>13||h.kind==='block')&&pd>.02){pd/=2;this.skill(q.q,'튼튼 글러브')}this.move=mv;if(this.first&&!this.isUs())this.ui.auto(mv,q.q.p.n);
     let pz=null;if(!at&&!this.scenario&&!this.practice){pz=press(this.bq.st,st,h);const near=Math.hypot(h.x,h.z)<24&&!h.air;pd+=pz.hard+(near?pz.fast*.6:0)}
     const fair=fairXZ2(h);
@@ -563,7 +570,8 @@ export class Match{
     this.lt+=dt;if(this.tr)return this.hrStep(dt);if(this.third){this.ballStep(dt);if(this.phase!=='live')return;for(const r of this.runners)if(!r.out&&!r.home)r.q.c.play('ready');this.settle+=dt;if(this.settle>.7)this.finishPlay();return}this.runnersStep(dt);this.ballStep(dt);if(this.phase!=='live')return;this.tagStep();
     if(this.rd)this.rdStep(dt);else if(this.ball.mode==='held')this.heldStep(dt);
     // 시간 도움
-    const ph=this.pr&&this.pr.h,sl=!this.calm&&!this.fast&&ph&&this.ball.mode==='path'&&(['slide','jump','over'].includes(ph.kind)||ph.air&&this.isFly)&&ph.t-this.lt<.20;const ask=this.slowPick&&!this.isUs()&&this.asked&&this.ball.mode==='held';this.slow=this.isUs()||this.slowPick?lerp(this.slow,ask?.10:sl?.42:1,.25):1;   // 수비 때는 고르는 동안에도 원래 속도. 선생님이 켠 때만 느린 화면
+    if(this.camQ&&(!this.att||this.lt>this.att.t+.45)){this.camQ=0;if(this.ball.mode!=='throw')this.camLive()}
+    const ph=this.pr&&this.pr.h,sl=!this.calm&&!this.fast&&ph&&this.ball.mode==='path'&&(['slide','jump','over'].includes(ph.kind)||ph.air&&this.isFly)&&ph.t-this.lt<.20;const ask=this.slowPick&&!this.isUs()&&this.asked&&this.ball.mode==='held';this.slow=this.attSlow()?lerp(this.slow,.40,.4):this.isUs()||this.slowPick?lerp(this.slow,ask?.10:sl?.42:1,.25):1;   // 수비 때는 고르는 동안에도 원래 속도. 선생님이 켠 때만 느린 화면
     // 안쪽 규칙: 주자가 공보다 먼저 갔는지
     const mv=this.runners.some(r=>!r.out&&!r.home&&(r.moving||r.to>r.b||r.back||r.d<0||r.over>0));
     const done=!this.rd&&(this.ball.mode==='held'&&!this.walk&&!this.tagW&&!this.lookQ&&(this.noThrow||!mv||this.isUs()&&!this.auto2&&!this.dirSel))||this.awarding||this.ball.mode==='gone';

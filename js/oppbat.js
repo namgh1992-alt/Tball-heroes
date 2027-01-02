@@ -6,7 +6,7 @@ const R=Math.random,mix=(a,b)=>a+(b-a)*R();
 export const KIND={weak:['빗맞은 땅볼',[-.62,-.36],[28,48]],ground:['땅볼',[-.50,-.20],[56,82]],hard:['강한 땅볼',[-.24,-.08],[88,95]],liner:['낮고 빠른 타구',[.0,.20],[76,95]],bloop:['내야를 넘는 공',[.36,.54],[62,78]],pop:['내야 뜬공',[.80,.91],[36,62]],fly:['외야 뜬공',[.44,.68],[80,94]],deep:['깊은 타구',[.28,.50],[86,95]]};
 export function pickKind(s,t={},last=[]){
   const p=(s[ST.pow]-50)/50,a=(s[ST.acc]-50)/50,v=(s[ST.spd]-50)/50,air=(t.fly??.34)/.34;
-  const W={weak:1.05-1.3*a+.3*v,ground:2.1+.5*v,hard:1.25+1.4*p+.5*a,liner:1.7+1.6*a+.4*p,bloop:1.0+.4*a-.2*p,pop:(.95-1.2*a)*air,fly:1.5*air,deep:(.7+1.8*p+.3*a)*air};
+  const W={weak:1.05-1.3*a+.3*v,ground:2.1+.5*v,hard:1.25+1.4*p+.5*a,liner:2.0+1.6*a+.4*p,bloop:1.0+.4*a-.2*p,pop:(.95-1.2*a)*air,fly:1.5*air,deep:(.7+1.8*p+.3*a)*air};
   let sum=0;for(const k in W){W[k]=Math.max(.12,W[k])*(last[0]===k?.22:last[1]===k?.6:1);sum+=W[k]}
   let r=R()*sum;for(const k in W){r-=W[k];if(r<=0)return k}return 'ground'}
 export function oppHit(m){

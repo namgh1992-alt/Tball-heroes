@@ -14,7 +14,9 @@ const pick=(...a)=>{let s=0;for(let i=1;i<a.length;i+=2)s+=a[i];let r=Math.rando
 export function chooseCatch(h,qx,qz,[ix,iz],left,wp,chase){
   let mx=h.x-qx,mz=h.z-qz;const e=Math.hypot(mx,mz);if(e>.05){mx/=e;mz/=e}else{mx=ix;mz=iz}
   const co=mx*ix+mz*iz,sd=mx*iz-mz*ix,run=e/Math.max(.1,left)>2.1&&e>.9;let c=null;   // co 앞(+)·뒤(-), sd 왼쪽(+)
-  if(chase&&co<0)c=h.y>1.5?pick('over_hi',3,'over_leap',2):pick('over_hi',3,'over_lo',1);
+  if(h.ln)c=h.y<.66?(sd>0?'dive_l':'dive_r'):h.y<1.22?(sd>0?'run_l':'run_r'):h.y<1.55&&sd>0?'leap_l':h.y<1.3?'catch_high':sd>0&&e>.5?'leap_l':'jump';
+  else if(h.gap)c=sd>0?'dive_l':'dive_r';
+  else if(chase&&co<0)c=h.y>1.5?pick('over_hi',3,'over_leap',2):pick('over_hi',3,'over_lo',1);
   else if(h.kind==='slide')c=co>.5?pick('dive',5,'knee',h.y<.75?3:0,'slide',3):co<-.6?'dive':sd>0?'dive_l':'dive_r';
   else if(h.kind==='jump')c=!wp&&co<-.5&&run?'over_leap':sd>.6&&e>.7?'leap_l':co>.25||e<.35?'jump':null;
   else if(h.kind==='over')c=co>-.2?(sd>0?'run_r':'run_l'):h.y>.5?pick('over_hi',4,'over_lo',1):'over_lo';

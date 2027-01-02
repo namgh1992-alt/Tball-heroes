@@ -23,6 +23,7 @@ import * as QX from './quality.js';
 import {fxTex} from './fx.js';
 import {Ceremony} from './ceremony.js';
 import {trophy} from './trophy.js';
+import {autoFull} from './full.js';
 const QL=QX.Q;QX.installGrade();
 const $=q=>document.querySelector(q);M.load();
 const canvas=$('#gl'),HW0=(()=>{try{const c=document.createElement('canvas'),x=c.getContext('webgl2');if(!x)return 0;const t=QX.guess({getContext:()=>x}).t;x.getExtension('WEBGL_lose_context')?.loseContext();return t}catch{return 1}})(),R=new THREE.WebGLRenderer({canvas,antialias:HW0>0,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.CustomToneMapping;
@@ -239,7 +240,7 @@ const pv=new THREE.Vector3();const proj=(x,z,y=0)=>{pv.set(x,y,z).project(camera
 function applyTier(){const v=QL.v;R.shadowMap.enabled=!!v.sh;light.shadow(v.sh);if(!cur&&stadium.stale())usePark(stadium,light,stadium.ix);stadium.quality();QX.lite(st2,!!v.lite);QX.lite(psc,!!v.lite);for(const q of [scene,st2])q.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true;for(const k of ['map','normalMap'])if(m[k]&&m[k].anisotropy!==v.ani&&m[k].image){m[k].anisotropy=v.ani;if(m[k].version)m[k].needsUpdate=true}})});if(cur)cur.m.low=QL.low;size()}
 QL.on.push(applyTier);
 function size(){fitBg();homePos();const w=innerWidth,h=innerHeight;R.setPixelRatio(QX.ratio(w,h));R.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cam2.aspect=w/h;const wide=WD();if(G.ctr&&wide)cam2.setViewOffset(w,h,0,h*.02,w,h);else if(G.ctr)cam2.setViewOffset(w,h,0,h*.14,w,h);else if(wide)cam2.setViewOffset(w,h,-w*.2,0,w,h);else cam2.setViewOffset(w,h,0,h*.22,w,h);cam2.updateProjectionMatrix();if(mode==='demo')demoView();if(mode==='park')parkView()}
-addEventListener('resize',size);addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+const FS=window.__fs=autoFull(()=>S.set.full!==false);addEventListener('resize',size);addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 document.addEventListener('visibilitychange',()=>{last=performance.now()});
 let last=performance.now(),T=0;
 let raw=0,bq=0;const busyQ=()=>{const k=mode+(cur?1:0);if(k!==busyQ.k){busyQ.k=k;bq=performance.now()+1500}return performance.now()<bq||queue.length>0||mode==='studio'};

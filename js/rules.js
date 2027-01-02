@@ -71,6 +71,22 @@ export function attemptG(fl,fx,fz,st,delay=0){
     if(y<=1&&need<=2.7&&d>1.0){k='slide';df=clamp(Math.max(0,need-.2)/2.5*.85+(sp-8)*.02,.05,1)}else if(y>=1.7&&y<=2.7&&need<=1.2){k='jump';df=clamp((y-1.7)*.5+Math.max(0,need)*.3,0,1)}
     if(k&&(!b||df<b.diff-.02))b={i,t:i/60,kind:k,diff:df,x,y,z,d,gnd:1}}
   return b}
+/** 몸이 먼저 반응하는 때(초): 내야수가 눈앞으로 오는 빠른 타구에 몸을 던질 때 */
+export const QRE=st=>clamp(.44-(st[ST.rea]-50)*.0022,.30,.56);
+/** 내야수 사이를 가르는 빠른 땅볼: 옆으로 미끄러지며 글러브를 뻗으면 닿는 자리 */
+export function attemptGap(fl,fx,fz,st,delay=0){
+  const v=f.run(st[ST.spd])*RUNK,re=QRE(st)+delay*.5,{P,land,hr}=fl;if(hr)return null;let b=null;
+  for(let i=28;i<P.length&&i<150;i++){const [x,y,z]=P[i];if(land>0&&i<land||y>.8)continue;const r=Math.hypot(x,z);if(r<8)continue;if(r>25||Math.abs(x)>-z-.3)break;
+    const q=P[i-4],sp=Math.hypot(x-q[0],z-q[2])*15;if(sp<6.5)break;const d=Math.hypot(x-fx,z-fz),need=d-Math.max(0,i/60-re)*v;if(d<1.1||need>2.5)continue;
+    const df=clamp(.16+Math.max(0,need-.5)/2.0*.58+(sp-9)*.018,.12,.92);if(!b||df<b.diff-.02)b={i,t:i/60,kind:'slide',diff:df,x,y,z,d,gnd:1,gap:1,quick:1}}
+  return b}
+/** 낮고 빠르게 날아오는 공(라인드라이브)에 내야수가 몸을 던지거나 뛰어올라 닿는 자리 */
+export function attemptL(fl,fx,fz,st,delay=0){
+  const v=f.run(st[ST.spd])*RUNK,re=QRE(st)+delay*.5,{P,land,hr}=fl;if(hr||land<28)return null;let b=null,mx=0;
+  for(let i=1;i<land&&i<P.length;i++){const [x,y,z]=P[i];mx=Math.max(mx,y);if(mx>3.3)return b;if(i<28)continue;const r=Math.hypot(x,z);if(r<9)continue;if(r>27||Math.abs(x)>-z-.2)break;
+    const q=P[i-4],sp=Math.hypot(x-q[0],z-q[2])*15;if(sp<11.5||y>2.7||y<.2)continue;const d=Math.hypot(x-fx,z-fz),need=d-Math.max(0,i/60-re)*v,up=Math.max(0,y-1.75);if(d<.75&&y<1.9||need>2.2||need+up>2.5)continue;
+    const df=clamp(.20+Math.max(0,need-.4)/1.8*.52+up*.22+(sp-15)*.014,.15,.92);if(!b||df<b.diff-.02)b={i,t:i/60,kind:y<.95?'slide':'jump',diff:df,x,y,z,d,ln:1,quick:1}}
+  return b}
 /** 몸을 날려 잡을 가능성. e는 누른 때와 알맞은 때의 차이(초) */
 export const TIMING=[[.13,1,'딱 맞았어요'],[.28,.84,'조금 어긋났어요'],[9,.45,'타이밍이 안 맞았어요']];
 export const catchP=(st,diff,e=0)=>clamp((.96-.66*diff+(st[ST.cat]-50)*.003+(st[ST.rea]-50)*.0015)*TIMING.find(t=>Math.abs(e)<=t[0])[1],.03,.97);

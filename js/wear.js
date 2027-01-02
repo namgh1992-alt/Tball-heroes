@@ -12,9 +12,9 @@ function pair(uni,cap){const L=cap?[cap.hA,cap.hB,cap.hC].filter(Boolean):[uni.a
 export function wearEq(g,p,uni,kit){const e=p.eq;if(!e)return g;const s=SHOES[e['신발']],h=!(p.ov&&p.ov.hat)&&HATS[e['모자']],b=BANDS[e['손목밴드']];if(!s&&!h&&!b)return g;
   const o={...g,items:(g.items||[]).slice()},cap=kit&&kit.cap,[mc,mk]=pair(uni,cap);
   const qs=NQ[e['신발']]||{},qh=NQ[e['모자']]||{},qb=NQ[e['손목밴드']]||{},sc=qs.b||mc;
-  if(s){Object.assign(o,{shoe:sc,heel:sc,shoe2:sc,toe:sc,mid:SOLE,sole:SOLE,randc:SOLE});o.items.push(['shoemark','x',0,0,1,0,qs.k||mk,0,0,s])}
-  if(h){for(const q of ['hA','hB','hC','hT','hP','hQ','hR','capband','seam','brim','rib','pom'])delete o[q];o.items=o.items.filter(i=>!(i[1]==='h'&&i[3]>22)&&i[0]!=='hring'&&i[0]!=='strap');o.hat='cap';if(cap)Object.assign(o,cap);const f=o.hP||o.hA||uni.a;o.items.push(['hatmark','x',0,0,1,0,qh.k||(lum(f)>.62?mc===f?'#3b4056':mc:CR),0,0,h])}
-  if(b){o.items=o.items.filter(i=>i[1]!=='wr'||i[0]==='sleeve');o.items.push(['sweat','wr',0,.80,1,0,qb.b||mc,qb.k||mk,0,b])}
+  if(s){Object.assign(o,{shoe:sc,heel:sc,shoe2:sc,toe:sc,mid:SOLE,sole:qs.b?'#232f66':SOLE,randc:SOLE});if(qs.h)o.heel=qs.h;o.items.push(['shoemark','x',0,0,1,0,qs.k||mk,0,0,s]);if(s==='flower')o.items.push(['shoemark','x',0,0,1,0,'#ffcf33',0,0,'dot'])}
+  if(h){for(const q of ['hA','hB','hC','hT','hP','hQ','hR','capband','seam','brim','rib','pom'])delete o[q];o.items=o.items.filter(i=>!(i[1]==='h'&&i[3]>22)&&i[0]!=='hring'&&i[0]!=='strap');o.hat='cap';if(qh.m){o.hB='#ffc42e';for(const q of ['hA','hC','hP','hQ','hR'])o[q]='#24388a';o.hT='#ffc42e'}else if(cap)Object.assign(o,cap);const f=o.hP||o.hA||uni.a;o.items.push(['hatmark','x',0,0,1,0,qh.k||(lum(f)>.62?mc===f?'#3b4056':mc:CR),0,0,h])}
+  if(b){o.items=o.items.filter(i=>i[1]!=='wr'||i[0]==='sleeve');o.items.push(['sweat','wr',0,qb.b?.91:.80,1,0,qb.b||mc,qb.k||mk,0,b])}
   return o}
 export const wearKey=p=>p.eq?[p.eq['신발'],p.eq['모자'],p.eq['손목밴드']]:0;
 /** 무늬를 면 위의 자리로 옮겨 얇은 천 조각으로. at(x,y,lift)는 놓일 점을 돌려줌 */

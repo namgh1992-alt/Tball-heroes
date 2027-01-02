@@ -16,8 +16,8 @@ export const icSkillOf=q=>icSkill(q.sk);
 // 상점 물건과 스킨 그림
 const IT=['깃털 배트(소)','든든 배트(중)','우르릉 배트(대)','찰떡 글러브','날쌘 글러브','넓적 글러브','바람 운동화','눈치 운동화','구름 운동화','집중 모자','응원 모자','햇빛가리개 모자','과녁 손목밴드','로켓 손목밴드','주먹밥','시원한 보리차','바나나','응원 간식 상자','돋보기 렌즈','바람개비','감독님 손짓','침착 호루라기','반짝이 공 꼬리','동물 귀 모자','운동장 꽃길','응원 깃발','유니폼'],
  SN=['나뭇결 배트','사탕 배트','단청 배트','번개 배트','밤하늘 배트','황금 배트','하늘 글러브','딸기 글러브','숲속 글러브','호랑이 글러브','별밤 글러브','황금 글러브','영웅 망토','탐험가 차림','포근한 겨울','축제 리본','음악가 차림','곰 친구'];
-/** 새 장비는 실제 3D 모습을 찍어서 보여 줌 */
-const EQ3=new Set(NEW.map(e=>e.n)),PX='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-export const icItem=(n,x)=>{if(EQ3.has(n))return `<img class="ic iit eqi ${x||''}" data-pic="eq:${n}" src="${PX}" alt="">`;const i=IT.indexOf(n);return i<0?'':sp('iit',i,6,5,x)};
+/** 새 장비 20개는 두 번째 그림판 */
+const IT2=NEW.map(e=>e.n);
+export const icItem=(n,x)=>{const k=IT2.indexOf(n);if(k>=0)return sp('iit it2',k,5,4,x);const i=IT.indexOf(n);return i<0?'':sp('iit',i,6,5,x)};
 export const icSkin=(n,x)=>{const i=SN.indexOf(n);return i<0?'':sp('isn',i,5,4,x)};
 export const AWB={'규칙 박사상':4,'발전상':3,'좋은 동료상':5,'철벽 수비상':2};
