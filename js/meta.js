@@ -131,11 +131,13 @@ export function teamStat(){const L=ourPlayers(size()),q=k=>avg(L.map(p=>avg(k.ma
 // ---------- 상대 팀
 const AV=[0,1,1,2,2,5,3,4,4,5];
 /** 시즌마다 상대의 힘: 첫 시즌과 두 번째 시즌은 조금 약하고, 네 번째 시즌부터는 갈수록 더 세짐 */
-const SM=[.90,.935,.975,1,1.02,1.04,1.06],SB=[-.06,-.03,0,.02,.04],SD=[1,.7,.3,0],ofS=(A,no)=>A[Math.min(A.length,Math.max(1,no))-1];
-export function oppStat(k,no,plus=0){const m=ofS(SM,no);return DB.opp[k-1].st.map(v=>{const L=95;return Math.min(98,(L-(L-v)*Math.pow(.78,no-1))*m+plus)})}
+const SM=[.84,.90,.95,.985,1.01,1.04,1.06],
+  // 수비 능력(포구, 송구, 판단)은 더 낮게 시작해서 시즌마다 좋아짐. CO: 1루와 3루 쪽 외곽(좌익수, 우익수)과 1루수, 3루수의 송구속도에서 더 빼는 값
+  SDF=[.60,.72,.84,.93,1,1.02,1.04],CO=[[22,10],[16,7],[10,4],[5,2],[0,0]],SB=[-.06,-.03,0,.02,.04],SD=[1,.7,.3,0],ofS=(A,no)=>A[Math.min(A.length,Math.max(1,no))-1];
+export function oppStat(k,no,plus=0){const m=ofS(SM,no);const d=ofS(SDF,no);return DB.opp[k-1].st.map((v,i)=>{const L=95;return Math.min(98,(L-(L-v)*Math.pow(.78,no-1))*m*(i>2?d:1)+plus)})}
 export function oppTeam(k,no,plus,n){const q=tm(k),t=DB.teams[q],st=oppStat(k,no,plus),pl=DB.players.filter(p=>p.team===t.name&&(n===10||POS6.includes(p.pos)));
   return {name:t.name,uni:{a:t.a,b:t.b,m:q},trait:{pull:0,foul:q===2?.16:.09,fly:q===3?.62:q===8?.5:q===5?.2:.34},ov:avg(st),
-   players:pl.map(p=>{const m=avg(p.st);return {...p,slot:p.pos,gr:GR.indexOf(p.g),st:p.st.map((v,i)=>Math.max(8,Math.min(99,st[AV[i]]+(v-m)*.6)))}})}}
+   players:pl.map(p=>{const m=avg(p.st),co=/^[좌우]익수$/.test(p.pos)?ofS(CO,no)[0]:/^[13]루수$/.test(p.pos)?ofS(CO,no)[1]:0;return {...p,slot:p.pos,gr:GR.indexOf(p.g),st:p.st.map((v,i)=>Math.max(8,Math.min(99,st[AV[i]]+(v-m)*.6-(i===7?co:0))))}})}}
 /** 시즌마다 상대 수비를 얼마나 느슨하게 할지(0~1) */
 export const easeD=no=>ofS(SD,no);
 /** 상대 수비가 알맞은 곳으로 던질 비율 */

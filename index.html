@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="preload" href="fonts/HakgyoansimBoardmarkerR.woff2" as="font" type="font/woff2" crossorigin><script>
 // 업데이트 뒤에 예전 파일과 새 파일이 섞이지 않게, GitHub 같은 곳에서는 파일 주소 뒤에 판 번호를 붙임. V와 J는 stamp.py가 씀
-const V='7bc0da851b',J=['art','bowl','catch','ceremony','chars','data','demo','detail','drag','easy','ending','enhance','eqdata','equip','face','faces','fx','gear','gearlist','glow','homer','kids','kit','kitlo','main','match','matchui','meta','nick','oppbat','palm','parks','qr','quality','recroom','rules','rundown','school','schooldata','screens','scrolldata','shift','skins','sound','stadium','stands','stat','trophy','uniform','voice','wear','weardata','yard'],Q=/github\.io$|^localhost$|^127\./.test(location.hostname)?'?v='+V:'';
+const V='956b79d214',J=['art','bowl','catch','ceremony','chars','data','demo','detail','drag','easy','ending','enhance','eqdata','eqnew','equip','face','faces','fx','gear','gearlist','glow','homer','kids','kit','kitlo','main','match','matchui','meta','nick','oppbat','palm','parks','qr','quality','recroom','rules','rundown','school','schooldata','screens','scrolldata','shift','skins','sound','stadium','stands','stat','trophy','uniform','voice','wear','weardata','yard'],Q=/github\.io$|^localhost$|^127\./.test(location.hostname)?'?v='+V:'';
 for(const c of ['style','phone'])document.write(`<link rel="stylesheet" href="css/${c}.css${Q}">`);
 {const m={three:'./lib/three.module.min.js','three/addons/':'./lib/'};if(Q)for(const j of J)m[`./js/${j}.js`]=`./js/${j}.js${Q}`;const e=document.createElement('script');e.type='importmap';e.textContent=JSON.stringify({imports:m});document.head.append(e)}
 /** 그래도 섞였으면 모든 파일을 새로 받아 다시 엶. 한 번만 */
