@@ -5,7 +5,7 @@ const sp=(c,i,nc,nr,x='')=>`<i class="ic ${c} ${x}" style="background-position:$
 export const icSkill=(n,x)=>{const i=n in ex?ex[n]:SK.indexOf(n);return i<0?'':sp('isk',i,6,6,x)};
 export const icClap=x=>sp('isk',31,6,6,x);
 export const icStat=(i,x)=>sp('ist',i,5,2,x);
-export const icMenu=(k,x)=>{const i=ME.indexOf({meet:'gacha',series:'season',end:'season'}[k]||k);return k==='enh'?`<i class="ic ienh ime2 ${x||''}" aria-hidden="true"></i>`:i<0?'':sp('ime',i,3,3,x)};
+export const icMenu=(k,x)=>{const i=ME.indexOf({meet:'gacha',series:'season',end:'season',mvp:'season',pick:'gacha'}[k]||k);return k==='enh'?`<i class="ic ienh ime2 ${x||''}" aria-hidden="true"></i>`:i<0?'':sp('ime',i,3,3,x)};
 export const icBadge=(i,x)=>sp('ibd',i,6,1,x);
 export const icCrest=(i,x)=>sp('icr',i??11,4,3,x);
 export const icMark=(i,x)=>sp('imk',i??11,4,3,x);

@@ -61,14 +61,15 @@ const pkey=w=>KEY+'|'+w.sc.replace(/\s/g,'').toLowerCase().replace(/초등학교
 export const last=()=>{try{const w=JSON.parse(ls.g(WK));return w&&w.sc&&w.nk?w:null}catch{return null}};
 let who=null;export const me=()=>who;
 const parseS=t=>{try{return t?norm(JSON.parse(t),fresh()):null}catch{return null}};
-export function load(){const w=last(),old=ls.g(KEY);S=w&&parseS(ls.g(pkey(w)))||!ls.g(OLD)&&parseS(old)||fresh();ls.d(LK);return S}
+export function load(){const r=load0();fixPost();return r}
+function load0(){const w=last(),old=ls.g(KEY);S=w&&parseS(ls.g(pkey(w)))||!ls.g(OLD)&&parseS(old)||fresh();ls.d(LK);return S}
 export function save(){if(who)ls.s(pkey(who),JSON.stringify(S))}
 /** 학교와 닉네임으로 시작. 처음 쓰는 이름이면 새 기록을 만들고, 로그인이 생기기 전의 기록은 처음 들어온 사람이 이어받음. 새 기록이면 true */
-export function login(sc,nk){save();who={sc:sc.trim().replace(/\s+/g,' '),nk:nk.trim()};const mine=parseS(ls.g(pkey(who))),old=!mine&&!ls.g(OLD)&&parseS(ls.g(KEY));S=mine||old||fresh();if(old)ls.s(OLD,'1');S.nick=who.nk;S.school=who.sc;ls.s(WK,JSON.stringify(who));save();return !mine&&!old}
+export function login(sc,nk){save();who={sc:sc.trim().replace(/\s+/g,' '),nk:nk.trim()};const mine=parseS(ls.g(pkey(who))),old=!mine&&!ls.g(OLD)&&parseS(ls.g(KEY));S=mine||old||fresh();if(old)ls.s(OLD,'1');fixPost();S.nick=who.nk;S.school=who.sc;ls.s(WK,JSON.stringify(who));save();return !mine&&!old}
 /** 내 닉네임과 기록을 이 기기에서 지움 */
 export function wipe(){if(who)ls.d(pkey(who));who=null;ls.d(WK);S=fresh()}
 export function logout(){save();who=null}
-export function setS(o){S=norm(o,fresh());if(who){S.nick=who.nk;S.school=who.sc}save()}
+export function setS(o){S=norm(o,fresh());fixPost();if(who){S.nick=who.nk;S.school=who.sc}save()}
 // ---------- 기반 팀. 시즌 안의 번호(0=우리, 1~10=상대)와 팀 번호를 서로 바꿈
 export const base=()=>S.base||0,need=()=>S.base===undefined;
 export const tm=i=>i===0?base():i===base()?0:i;
@@ -152,10 +153,10 @@ function simRound(r){for(const [a,b] of DB.sched[r]){if(a===0||b===0||a==='B'||b
 export const table=()=>Object.entries(S.season.st).map(([i,s])=>({i:+i,team:tm(+i),name:DB.teams[tm(+i)].name,...s,pct:s.w+s.l?s.w/(s.w+s.l):.0,df:s.rs-s.ra})).sort((a,b)=>b.pct-a.pct||b.df-a.df||a.i-b.i);
 /** 이번 경기 구장: 홀수 차전은 우리 홈, 짝수 차전은 상대 홈. 한 경기만 하면 상대 홈 */
 export const homePark=()=>S.home??base();
-export function parkOf(p){const home=p.post?p.g%2===1:S.set.games>1&&p.g===1;return {home,i:home?homePark():tm(p.k)}}
+export function parkOf(p){const home=p.post?(p.g%2===1)===upper(p.k):S.set.games>1&&p.g===1;return {home,i:home?homePark():tm(p.k)}}
 export const parkOpen=i=>i===base()||!!(S.parks&&S.parks[i])||!!(S.season&&(S.season.log[tm(i)]||[]).some(r=>r[2]===0));
-export function gamePlan(){const se=S.season,k=curOpp(),post=se.mode!=='reg';const six=!post&&se.no===1&&k<=3;const inn=S.set.inn||(six?(k===3?3:2):3);const plus=(post?(se.mode==='semi'?2:4):0)+Math.min(2,se.g);
-  return {k,n:size(),inn,plus,g:se.g+1,of:post?(se.mode==='semi'?3:5):S.set.games,post,mode:se.mode,name:DB.teams[tm(k)].name}}
+export function gamePlan(){const se=S.season,k=curOpp(),post=se.mode!=='reg';const six=!post&&se.no===1&&k<=3;const inn=S.set.inn||(six?(k===3?3:2):3);const plus=(post?POST[se.mode].plus:0)+Math.min(2,se.g);
+  return {k,n:size(),inn,plus,g:se.g+1,of:post?POST[se.mode].n*2-1:S.set.games,post,mode:se.mode,name:DB.teams[tm(k)].name}}
 /** 하던 경기. 상대가 맞을 때만 이어서 할 수 있음 */
 export function liveGame(){const se=S.season,L=se&&se.live;if(!L)return null;if(se.mode==='end'||L.p.mode!==se.mode||L.p.k!==curOpp()){delete se.live;return null}return L}
 export const packUs=(L,a=auraOf(L.map(p=>({n:p.n,pos:p.slot}))))=>L.map(p=>({n:p.n,au:a(p.n)||undefined,slot:p.slot,fit:p.fit,gr:p.gr,st:p.st.map(v=>Math.round(v*100)/100)}));
@@ -166,16 +167,45 @@ export function record(us,them,win){ // win 0=우리,1=상대,-1=비김
   const se=S.season,k=curOpp(),ev=[];se.log[k+(se.mode==='reg'?'':se.mode)]=(se.log[k+(se.mode==='reg'?'':se.mode)]||[]).concat([[us,them,win]]);
   if(se.mode==='reg'){const st=se.st;st[0].rs+=us;st[0].ra+=them;st[k].rs+=them;st[k].ra+=us;if(win===0){st[0].w++;st[k].l++}else if(win===1){st[k].w++;st[0].l++}else{st[0].t++;st[k].t++}
     se.g++;if(se.g>=S.set.games){const L=se.log[k],w=L.filter(x=>x[2]===0).length,l=L.filter(x=>x[2]===1).length;if(w>l){S.coins+=150;ev.push('series')}simRound(se.rd);se.rd++;se.g=0;skipBye();if(se.mode!=='reg')ev.push('regend')}}
-  else{const q=se.post;if(win===-1)win=q.w>=q.l?1:0;win===0?q.w++:q.l++;se.g++;const need=se.mode==='semi'?2:3;if(q.w>=need||q.l>=need){const won=q.w>=need;if(se.mode==='semi'){if(won){q.semi=true;const o=simSeries(q.other[0],q.other[1],2);se.mode='final';Object.assign(q,{opp:o,w:0,l:0});se.g=0;ev.push('final')}else{q.out='semi';const o=simSeries(q.other[0],q.other[1],2);q.champ=simSeries(q.opp,o,3);endSeason(2);ev.push('end')}}
-      else{q.champ=won?0:q.opp;endSeason(won?0:1);ev.push('end')}}}
+  else{const q=se.post,md=se.mode,B=q.B[md];if(win===-1)win=upper(k)?0:1;const mine=B.a===0?'x':'y',his=mine==='x'?'y':'x';win===0?B[mine]++:B[his]++;q.w=B[mine];q.l=B[his];se.g++;const need=POST[md].n;
+    if(q.w>=need||q.l>=need){const won=q.w>=need;B.win=won?0:k;if(won&&md!=='hs'){nextPost(md==='wc'?'po':'hs');ev.push('up')}else{if(md==='wc'){simPost('po',k);simPost('hs',q.B.po.win)}else if(md==='po')simPost('hs',k);q.champ=q.B.hs.win;endSeason(won?0:md==='hs'?1:md==='po'?2:3);ev.push('end')}}}
   save();return ev}
-function simSeries(a,b,n){let x=0,y=0;while(x<n&&y<n)Math.random()<pr(ovOf(a),ovOf(b))?x++:y++;return x>y?a:b}
-function startPost(){const se=S.season,t=table(),r=t.findIndex(x=>x.i===0);se.rank=r+1;const T=t.slice(0,4).map(x=>x.i);
-  if(r<4){const o=[3,2,1,0][r];const other=T.filter((_,i)=>i!==r&&i!==o);se.mode='semi';se.g=0;se.post={opp:T[o],w:0,l:0,other,top:T}}
-  else{const a=simSeries(T[0],T[3],2),b=simSeries(T[1],T[2],2);se.post={champ:simSeries(a,b,3),top:T};endSeason(r<8?3:4)}}
-function endSeason(ri){const se=S.season;se.mode='end';const [name,c,t,sure,extra]=DB.rank[ri];se.prize={ri,name,c,t,sure,extra};S.coins+=c;S.tickets+=t;const g=[3,2,1,1,1][ri];S.sure=S.sure||[0,0,0,0];S.sure[g]+=ri===2?2:1;
+// ---------- 포스트시즌: 4위부터 한 계단씩 올라가는 사다리. 와일드카드(3위-4위) → 플레이오프(2위) → 히어로즈 시리즈(1위)
+/** n: 먼저 이겨야 하는 경기 수, up: 기다리는 팀의 순위, plus: 상대 능력에 더하는 값 */
+export const POST={wc:{t:'와일드카드',n:1,up:2,plus:1,how:'1판 1선승'},po:{t:'플레이오프',n:2,up:1,plus:2,how:'3판 2선승'},hs:{t:'히어로즈 시리즈',n:3,up:0,plus:4,how:'5판 3선승'}};
+/** 정규시즌 순위가 우리가 더 높은지: 먼저 홈에서 하고, 비기면 이긴 것으로 함 */
+const upper=k=>{const T=S.season.post.top;return T.indexOf(0)<T.indexOf(k)};
+function simSeries(a,b,n){let x=0,y=0;while(x<n&&y<n)Math.random()<pr(ovOf(a),ovOf(b))?x++:y++;return {a,b,x,y,win:x>y?a:b}}
+const simPost=(md,low)=>S.season.post.B[md]=simSeries(S.season.post.top[POST[md].up],low,POST[md].n);
+/** 우리가 나가는 다음 시리즈를 엶 */
+function openPost(md,low){const se=S.season,q=se.post,a=q.top[POST[md].up];q.B[md]={a,b:low,x:0,y:0,win:null};se.mode=md;se.g=0;Object.assign(q,{opp:a===0?low:a,w:0,l:0})}
+const nextPost=md=>openPost(md,0);
+function startPost(){const se=S.season,t=table(),r=t.findIndex(x=>x.i===0),T=t.slice(0,4).map(x=>x.i);se.rank=r+1;se.cs=0;se.post={top:T,B:{}};
+  if(r===0){S.coins+=se.regc=Math.round(REGC*rate(se.no)/10)*10}
+  if(r===2||r===3){const q=se.post;openPost('wc',T[3]);return}
+  simPost('wc',T[3]);const w=se.post.B.wc.win;if(r===1)return openPost('po',w);simPost('po',w);const v=se.post.B.po.win;if(r===0)return openPost('hs',v);
+  simPost('hs',v);se.post.champ=se.post.B.hs.win;endSeason(r<8?4:5)}
+/** 예전 방식(4강 두 경기)으로 하던 시즌을 지금 방식으로 이어 줌 */
+export function fixPost(){const se=S&&S.season,q=se&&se.post;if(!q||q.B||!['semi','final'].includes(se.mode))return;const fin=se.mode==='final',k=q.opp,md=fin?'hs':'po',t=q.top.filter(i=>i!==0&&i!==k),o=q.other&&q.other.length?q.other:t;
+  // 기다리는 팀 자리에 지금 상대가 오도록 순서를 맞춤
+  q.top=fin?[k,0,...t]:[o[0],k,0,...o.slice(1)];q.top=[...new Set(q.top)].slice(0,4);q.B={};const T=q.top;q.B.wc={a:T[2],b:T[3],x:1,y:0,win:T[2],old:1};if(fin){q.B.wc={a:T[2],b:T[3],x:1,y:0,win:T[2],old:1};q.B.po={a:0,b:T[2],x:2,y:0,win:0,old:1}}
+  q.B[md]={a:k,b:0,x:q.l||0,y:q.w||0,win:null};se.mode=md;se.cs=1;delete se.live;for(const [a,b] of [['semi','po'],['final','hs']])for(const x in se.log)if(x.endsWith(a)){se.log[x.slice(0,-a.length)+b]=se.log[x];delete se.log[x]}}
+// ---------- 시즌 보상: 시즌이 올라갈수록 커짐
+export const rate=no=>Math.min(3,1+.2*(no-1)),REGC=500,MVPC=100,HODDS=[0,0,85,15];
+/** 이름, 코인, 뽑기권, 영웅~레전드 뽑기권, 레전드 선택권, 희귀 확정권 */
+export const PRIZE=[['히어로즈 시리즈 우승',2000,3,3,1,0],['히어로즈 시리즈 준우승',1300,2,2,0,0],['플레이오프 진출',900,2,1,0,1],['와일드카드 진출',700,2,1,0,0],['정규시즌 5~8위',500,1,0,0,1],['정규시즌 9~11위',400,1,0,0,1]];
+export function prizeOf(ri,no){const [name,c,t,hl,pick,rare]=PRIZE[ri];return {ri,name,c:Math.round(c*rate(no)/10)*10,t,hl:hl?hl+Math.min(3,(no-1)/2|0):0,pick,rare}}
+function endSeason(ri){const se=S.season;se.mode='end';const z=se.prize=prizeOf(ri,se.no);S.coins+=z.c;S.tickets+=z.t;S.hl=(S.hl||0)+z.hl;S.pick=(S.pick||0)+z.pick;S.sure=S.sure||[0,0,0,0];S.sure[1]+=z.rare;
+  se.mvp=findMvp();z.mc=se.mvp.filter(m=>m.i===0).length*Math.round(MVPC*rate(se.no)/10)*10;S.coins+=z.mc;
   const aw=[],cs=se.stat.cards;if(cs[1]>=10&&cs[0]/cs[1]>=.8){aw.push('규칙 박사상');S.tickets+=2}if(se.stat.dp>=5){aw.push('철벽 수비상');S.coins+=200}if(se.stat.cheers>=20){aw.push('좋은 동료상');S.coins+=200}
-  const up=Object.keys(se.okc).filter(k=>{const o=se.okc[k];return o.length>=2&&o.at(-1)>o[0]}).length;if(up>=5){aw.push('발전상');S.coins+=300}se.aw=aw;S.hist.push({no:se.no,name,rank:se.rank,champ:DB.teams[tm(se.post.champ)].name})}
+  const up=Object.keys(se.okc).filter(k=>{const o=se.okc[k];return o.length>=2&&o.at(-1)>o[0]}).length;if(up>=5){aw.push('발전상');S.coins+=300}se.aw=aw;S.hist.push({no:se.no,name:z.name,rank:se.rank,champ:DB.teams[tm(se.post.champ)].name})}
+/** 자리마다 한 시즌 동안 가장 잘한 선수. 치기와 지키기를 한 경기 평균으로 견주고, 아주 적게 나온 선수는 뺌 */
+export function findMvp(){const Q=recs().p,six=size()===6,L=[],my=Object.fromEntries(lineOf().map(l=>[l.n,l.pos]));let mx=0;for(const k in Q)mx=Math.max(mx,Q[k][IX.g]);
+  for(const k in Q){const [i,n]=k.split('|'),a=Q[k],v=f=>a[IX[f]],g=v('g');if(!g||g<mx*.4||!P[n])continue;const pos=i==='0'?my[n]:P[n].pos;if(!pos)continue;const in1=/본루수|1루수/.test(pos);
+    L.push({pos,n,i:+i,s:(v('h')+v('d2')+2*v('d3')+3*v('hr')+v('bi')*.7+v('r')*.5)/g+(v('po')*(in1?.25:.45)+v('as')*.4+v('dp')*.6-v('er')*.7)/g,avg:v('ab')?v('h')/v('ab'):0,hr:v('hr'),bi:v('bi'),out:v('po')+v('as')})}
+  return (six?POS6:POS).map(pos=>L.filter(x=>x.pos===pos).sort((a,b)=>b.s-a.s)[0]).filter(Boolean).map(({s,...x})=>x)}
+/** 시상대에 설 팀: 이름과 선수들, 옷 */
+export function champTeam(i){const n=size();return i===0?{i,t:base(),name:us().name,players:ourPlayers(n)}:{i,t:tm(i),name:DB.teams[tm(i)].name,...(({players,uni})=>({players,uni}))(oppTeam(i,S.season.no,0,n))}}
 // ---------- 기록실
 /** 이번 시즌 기록. p: '팀번호|이름' → 숫자들, g: 우리가 한 경기 */
 export const recs=()=>{const se=S.season;if(!se)return {p:{},g:[]};return se.rec||(se.rec={p:{},g:[]})};
@@ -209,8 +239,10 @@ export function rollGrade(rnd=Math.random){S.pity[0]++;S.pity[1]++;let r=rnd()*1
 const rollBy=O=>{let r=Math.random()*100,g=0;for(;g<3;g++){if(r<O[g])break;r-=O[g]}return g};
 export const poolOf=g=>DB.players.filter(p=>GR.indexOf(p.g)===g);
 export function give(p){const g=GR.indexOf(p.g);if(S.own[p.n]){S.dp=S.dp||{};S.dp[p.n]=dpOf(p.n)+1;return {p,g,dup:SHARD[g]}}S.own[p.n]={lv:1,xp:0,g,eq:{},up:0};return {p,g,dup:0}}
-export function pull(kind,sure){let g;if(kind==='sure'){if(!S.sure||!S.sure[sure])return null;S.sure[sure]--;g=floor=sure}else if(kind==='bonus'){g=rollBy(BODDS);floor=1}else{if(kind==='ticket'){if(S.tickets<1)return null;S.tickets--}else{if(S.coins<100)return null;S.coins-=100}g=rollGrade()}
-  const L=poolOf(g),p=L[Math.random()*L.length|0],r={...give(p)};r.cand=candidates(p,floor,kind==='bonus'?BODDS:ODDS);r.at=r.cand.indexOf(p);save();return r}
+export function pull(kind,sure){let g;if(kind==='sure'){if(!S.sure||!S.sure[sure])return null;S.sure[sure]--;g=floor=sure}else if(kind==='hl'){if(!(S.hl>0))return null;S.hl--;g=rollBy(HODDS);floor=2}else if(kind==='bonus'){g=rollBy(BODDS);floor=1}else{if(kind==='ticket'){if(S.tickets<1)return null;S.tickets--}else{if(S.coins<100)return null;S.coins-=100}g=rollGrade()}
+  const L=poolOf(g),p=L[Math.random()*L.length|0],r={...give(p)};r.cand=candidates(p,floor,kind==='bonus'?BODDS:kind==='hl'?HODDS:ODDS);r.at=r.cand.indexOf(p);save();return r}
+/** 레전드 선택권: 고른 레전드 선수를 데려옴 */
+export function usePick(n){const p=P[n];if(!(S.pick>0)||!p||p.g!=='레전드')return null;S.pick--;const r={...give(p)};save();return r}
 /** 함께 무대에 서는 후보 네 명. 뽑힌 선수와 똑같은 확률표로 정해서, 다섯 명 가운데 누가 뽑힐지는 모두 5분의 1 */
 function candidates(p,min,O=ODDS){const L=[p];for(let k=0;L.length<5&&k<400;k++){let r=Math.random()*100,g=0;for(;g<3;g++){if(r<O[g])break;r-=O[g]}const P=poolOf(Math.max(g,min)).filter(x=>!L.includes(x));if(P.length)L.push(P[Math.random()*P.length|0])}
   for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}return L}

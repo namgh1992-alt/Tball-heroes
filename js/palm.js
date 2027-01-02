@@ -27,5 +27,12 @@ export function palms(c){const P=PALM[c.name];if(!P||!c.act)return;const t=c.act
       turn(e,h,T3.set(dx,.50*k,.866*k).applyQuaternion(g),1)}
     T1.set(P.f[0]*z,P.f[1],P.f[2]);T2.set(P.n[0]*z,P.n[1],P.n[2]);frame(T1,T2,q);q.premultiply(g).multiply(r.copy(I.q).invert());
     h.parent.getWorldQuaternion(p);h.quaternion.slerp(p.invert().multiply(q),w)}}
+/** 손바닥이 at(월드 좌표)에 닿게 함. 손바닥은 n, 손가락은 f, 아래팔은 d 쪽(캐릭터 기준). k: 0이면 위팔부터 쭉 뻗고, 1이면 위팔은 지금 자세로 두고 아래팔과 손만 옮김 */
+export function grab(c,s,at,f,n,d,k){const B=c.bone,u=B['upper_arm'+s],e=B['forearm'+s],h=B['hand'+s],I=base(c,s),E=e.userData.p0||(e.userData.p0=e.position.clone());c.g.getWorldQuaternion(g);e.position.copy(E);const up=u.quaternion.clone();
+  frame(T1.set(...f),T2.set(...n),q);q.premultiply(g).multiply(r.copy(I.q).invert());const hq=new Q().copy(q),w=at.clone().sub(T3.copy(I.mid).applyQuaternion(hq));
+  turn(u,e,T1.copy(w).sub(u.getWorldPosition(new V)),1);u.quaternion.slerp(up,k);u.updateMatrixWorld(true);
+  // 아래팔이 손목에서 끝나게 놓음
+  const D=T1.copy(w).sub(u.getWorldPosition(new V)).normalize().lerp(T2.set(...d).applyQuaternion(g).normalize(),k).normalize().clone(),el=w.clone().addScaledVector(D,-h.position.length());e.position.copy(u.worldToLocal(el));e.updateMatrixWorld(true);turn(e,h,D,1);
+  h.parent.getWorldQuaternion(p);h.quaternion.copy(p.invert().multiply(hq));h.updateMatrixWorld(true)}
 /** 손바닥 한가운데의 자리 */
 export const palmPos=(c,s='R',o=new V)=>{const I=base(c,s);return c.bone['hand'+s].localToWorld(o.copy(I.mid))};
