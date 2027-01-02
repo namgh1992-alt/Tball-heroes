@@ -403,7 +403,7 @@ export class Match{
   /** 공이 날아오는 쪽(야수가 볼 방향) */
   incoming(h){const P=this.fl.P,i=Math.min(P.length-1,h.i|0),a=P[Math.max(0,i-14)],b=P[i],x=a[0]-b[0],z=a[2]-b[2],l=Math.hypot(x,z);return l>.05?[x/l,z/l]:[-h.x,-h.z]}
   gather(){ // 공 잡는 순간
-    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ed*.12+this.dzU*.07+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${at.ln?'라인드라이브를 낚아챘어요! '+(V?V[8]:'점프 캐치'):at.gap?'빠지는 공 슬라이딩 캐치':V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
+    const {q,h}=this.pr,st=q.st;const V=this.pr.v&&CV[this.pr.v.c],F1=MOVE[h.kind],mv=V?V[8]:F1[0],fancy=!!V&&HARD.has(this.pr.v.c);let pd=this.ez*.12+clamp(f.drop(st[ST.cat])*F1[1],.015,.6);if(this.scenario&&this.scenario[this.scI]&&this.scenario[this.scI].sure)pd=0;const at=this.pr.att;if(at){pd=at.ok?0:1;this.box.pb.tries.push([q,at.ok]);if(at.ok){this.ui.toast(`${at.ln?'라인드라이브를 낚아챘어요! '+(V?V[8]:'점프 캐치'):at.gap?'빠지는 공 슬라이딩 캐치':V?V[8]:F1NAME[h.kind]} 성공! ${TIMING[at.tm][2]}`,'good');this.addCheer(8+at.diff*14)}}if(this.isUs()&&!this.fast)pd+=(1-this.book)*.05;if(!at&&h.air&&['slide','jump','over'].includes(h.kind))this.box.pb.tries.push([q,null]);
     if(this.has(q.q,'튼튼 글러브')&&(h.spd>13||h.kind==='block')&&pd>.02){pd/=2;this.skill(q.q,'튼튼 글러브')}this.move=mv;if(this.first&&!this.isUs())this.ui.auto(mv,q.q.p.n);
     let pz=null;if(!at&&!this.scenario&&!this.practice){pz=press(this.bq.st,st,h);const near=Math.hypot(h.x,h.z)<24&&!h.air;pd+=pz.hard+(near?pz.fast*.6:0)}
     const fair=fairXZ2(h);
@@ -446,7 +446,7 @@ export class Match{
       if(r.back&&r.b===k&&r.must)return {r,tr:r.d/this.vOf(r),force:true,ret:true}}
     return null}
   /** 상대 수비의 눈대중(초). 어려운 상대일수록 실제와 거의 같음 */
-  /** 첫 두 시즌에는 우리가 칠 때 상대 수비가 늦게 움직이고, 빈 곳이 자주 생기고, 공을 더 놓침. 0~1 */
+  /** 첫 두 시즌에는 우리가 칠 때 상대 수비가 늦게 움직이고, 빈 곳이 자주 생김. 0~1 */
   get dzU(){return this.isUs()?this.dz||0:0}
   get ed(){return this.ez+this.dzU*.20}
   misjudge(){return (R()+R()-1)*(1-this.book)*3.4}
